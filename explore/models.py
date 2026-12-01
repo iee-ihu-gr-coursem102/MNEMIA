@@ -3,6 +3,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.db import models
 
+from .private_storage import private_document_storage
 
 class Favorite(models.Model):
     user = models.ForeignKey(
@@ -145,7 +146,11 @@ class RoleApplication(models.Model):
     )
     requested_role = models.CharField(max_length=20, choices=ROLE_CHOICES)
     justification = models.TextField()
-    document = models.FileField(upload_to='role_applications/', blank=True)
+    document = models.FileField(                         
+        storage=private_document_storage,
+        upload_to='role_applications/',
+        blank=True,
+    )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
 

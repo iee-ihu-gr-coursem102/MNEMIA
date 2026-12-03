@@ -1,0 +1,158 @@
+{% load static %}
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101d29">
+  <meta name="description" content="Αναζήτηση πολιτιστικών τεκμηρίων της Europeana στο MNEMIA.">
+  <title>{% if query %}{{ query }} · {% endif %}Αναζήτηση · MNEMIA</title>
+  <link rel="icon" type="image/png" href="{% static 'explore/mnemia-logo.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="{% static 'explore/style.css' %}">
+  <link rel="stylesheet" href="{% static 'explore/accounts.css' %}">
+</head>
+<body>
+  {% include 'explore/partials/navbar.html' %}
+
+  {% if messages %}
+    <div class="shell message-area">
+      {% for message in messages %}<div class="alert">{{ message }}</div>{% endfor %}
+    </div>
+  {% endif %}
+
+  <main>
+    <section class="search-section" id="discover">
+      <div class="shell">
+        <div class="section-top">
+          <div>
+            <div class="eyebrow dark"><span class="line"></span> ΨΗΦΙΑΚΕΣ ΣΥΛΛΟΓΕΣ</div>
+            <h2>Τι θα ανακαλύψεις <em>σήμερα;</em></h2>
+          </div>
+          <p>Ένας κόσμος ιστορίας, τέχνης και μνήμης σε περιμένει.</p>
+        </div>
+
+        <form method="get" action="{% url 'search' %}" class="search-form" role="search">
+          <label class="sr-only" for="q">Αναζήτηση πολιτιστικών αντικειμένων</label>
+          <span class="search-symbol" aria-hidden="true">⌕</span>
+          <input id="q" name="q" type="search" maxlength="200" value="{{ query }}" placeholder="Αναζήτησε έργα, εποχές, πολιτισμούς..." required>
+          {% for key,value in selected.items %}{% if value %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+          <button type="submit">Αναζήτηση <span aria-hidden="true">→</span></button>
+        </form>
+
+        <details class="filters-panel" {% if active_filters %}open{% endif %}>
+          <summary>⚙ Φίλτρα αναζήτησης <span>{% if active_filters %}● Ενεργά φίλτρα{% else %}Χώρα · Περίοδος · Τύπος · Δικαιώματα{% endif %}</span></summary>
+          <form method="get" action="{% url 'search' %}" class="filters-form">
+            <input type="hidden" name="q" value="{{ query }}">
+            <div class="filter-fields">
+              <div class="filter-field"><label for="filter-country">Χώρα</label><select id="filter-country" name="country"><option value="">Όλες οι χώρες</option>{% for value,label in filter_options.country %}<option value="{{ value }}" {% if selected.country == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+              <div class="filter-field"><label for="filter-period">Ιστορική περίοδος</label><select id="filter-period" name="period"><option value="">Όλες οι περίοδοι</option>{% for value,label in filter_options.period %}<option value="{{ value }}" {% if selected.period == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+              <div class="filter-field"><label for="filter-type">Μορφή υλικού</label><select id="filter-type" name="type"><option value="">Όλες οι μορφές</option>{% for value,label in filter_options.type %}<option value="{{ value }}" {% if selected.type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+              <div class="filter-field"><label for="filter-provider">Μουσείο / φορέας</label><input id="filter-provider" name="provider" maxlength="100" value="{{ selected.provider }}" placeholder="π.χ. Rijksmuseum"></div>
+              <div class="filter-field"><label for="filter-rights">Δικαιώματα</label><select id="filter-rights" name="rights"><option value="">Όλα τα δικαιώματα</option>{% for value,label in filter_options.rights %}<option value="{{ value }}" {% if selected.rights == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+            </div>
+            <div class="filter-actions">
+              <button type="submit">Εφαρμογή φίλτρων ↗</button>
+              <a href="{% url 'search' %}?q={{ query|urlencode }}">Καθαρισμός φίλτρων</a>
+            </div>
+            <p class="filter-note">Οι περίοδοι βασίζονται στις διαθέσιμες χρονολογίες των καταχωρίσεων. Η χώρα αφορά την ταξινόμηση της Europeana και όχι απαραίτητα τον τόπο δημιουργίας. Τα φίλτρα εξαρτώνται από τα μεταδεδομένα κάθε συλλογής.</p>
+          </form>
+        </details>
+
+        <div class="map-promo">
+          <div>
+            <strong>🗺 Εξερεύνησε τον πολιτισμό στον χάρτη</strong>
+            <p>Ανακάλυψε γεωγραφικά τεκμηριωμένα εκθέματα από τις συλλογές της Europeana.</p>
+          </div>
+          <a href="{% url 'cultural_map' %}?q={{ query|default:'ancient Greece'|urlencode }}">Άνοιγμα χάρτη ↗</a>
+        </div>
+
+        <div class="suggestions">
+          <span>Δοκίμασε:</span>
+          <a href="?q=Ancient+Greece">Αρχαία Ελλάδα</a>
+          <a href="?q=Byzantine+art">Βυζαντινή τέχνη</a>
+          <a href="?q=Renaissance">Αναγέννηση</a>
+          <a href="?q=Photography">Φωτογραφία</a>
+        </div>
+
+        {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+        {% if query %}
+          <div class="result-heading">
+            <h3>Αποτελέσματα για «{{ query }}»</h3>
+            {% if not error %}<span>{{ total_results }} καταχωρίσεις στη Europeana</span>{% endif %}
+          </div>
+          {% if results %}
+            <div class="results-grid">
+              {% for item in results %}
+                <article class="result-card">
+                  <div class="card-media">
+                    {% if item.image %}
+                      <img src="{{ item.image }}" alt="Εικόνα: {{ item.title }}" loading="lazy" data-fallback>
+                      <div class="media-fallback" style="display:none">MNEMIA</div>
+                    {% else %}
+                      <div class="media-fallback">MNEMIA</div>
+                    {% endif %}
+                  </div>
+                  <div class="card-body">
+                    <span class="card-kicker">{{ item.country|default:'ΠΟΛΙΤΙΣΤΙΚΗ ΣΥΛΛΟΓΗ' }}</span>
+                    <h4>{{ item.title }}</h4>
+                    {% if item.description %}<p>{{ item.description|truncatechars:145 }}</p>{% elif item.provider %}<p>{{ item.provider }}</p>{% endif %}
+                    {% if item.record_id %}
+                      {% if user.is_authenticated and perms.explore.add_favorite %}
+                        <p class="record-id-box"><strong>Europeana ID:</strong> <code>{{ item.record_id }}</code></p>
+                        <form method="post" action="{% url 'toggle_favorite' %}" class="favorite-action">
+                          {% csrf_token %}
+                          <input type="hidden" name="record_id" value="{{ item.record_id }}">
+                          <input type="hidden" name="title" value="{{ item.title }}">
+                          <input type="hidden" name="image" value="{{ item.image }}">
+                          <input type="hidden" name="provider" value="{{ item.provider }}">
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                          <button type="submit">{% if item.is_favorite %}♥ Αφαίρεση αγαπημένου{% else %}♡ Στα αγαπημένα{% endif %}</button>
+                        </form>
+                      {% else %}
+                        <a class="favorite-login" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">♡ Σύνδεση για αποθήκευση</a>
+                      {% endif %}
+                    {% endif %}
+                    {% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">Προβολή στη Europeana <span aria-hidden="true">↗</span></a>{% endif %}
+                  </div>
+                </article>
+              {% endfor %}
+            </div>
+            {% if has_previous or has_next %}
+              <nav class="pagination" aria-label="Σελίδες αποτελεσμάτων">
+                {% if has_previous %}<a href="{{ previous_url }}">← Προηγούμενη</a>{% endif %}
+                <span>Σελίδα {{ page }}</span>
+                {% if has_next %}<a href="{{ next_url }}">Επόμενη →</a>{% endif %}
+              </nav>
+            {% endif %}
+          {% elif not error %}
+            <div class="empty">Δεν βρέθηκαν αποτελέσματα. Δοκίμασε διαφορετικούς όρους αναζήτησης.</div>
+          {% endif %}
+        {% else %}
+          <div class="intro-grid">
+            <div class="intro-number">01 <span>/ ΑΝΑΚΑΛΥΨΗ</span></div>
+            <p>Από αρχαία χειρόγραφα μέχρι σύγχρονα έργα τέχνης. Κάθε αντικείμενο αφηγείται μια ιστορία — βρες αυτή που σε εμπνέει.</p>
+            <div class="intro-mark" aria-hidden="true">✳</div>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footer-inner">
+      <span>© {% now 'Y' %} MNEMIA</span>
+      <span>EXPLORE · PRESERVE · EXPERIENCE</span>
+      <a href="https://www.europeana.eu/" target="_blank" rel="noopener noreferrer">Powered by Europeana ↗</a>
+    </div>
+    <nav class="privacy-links" aria-label="Νομικές πληροφορίες">
+      <a href="{% url 'privacy_policy' %}">Πολιτική Απορρήτου</a>
+      <a href="{% url 'cookie_policy' %}">Cookies</a>
+      <a href="{% url 'terms_of_use' %}">Όροι Χρήσης</a>
+    </nav>
+  </footer>
+
+  <script src="{% static 'explore/search.js' %}" defer></script>
+</body>
+</html>

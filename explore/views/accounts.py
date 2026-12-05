@@ -12,7 +12,7 @@ from django.shortcuts import redirect, render
 
 from explore.forms import LoginForm, RegisterForm
 from explore.models import Collection, Favorite, Quiz, QuizAssignment, RoleApplication
-from explore.roles import get_user_primary_role
+from explore.roles import role_for
 
 
 
@@ -43,7 +43,7 @@ def register(request: HttpRequest) -> HttpResponse:
 def profile(request: HttpRequest) -> HttpResponse:
     context = {
         'favorites': Favorite.objects.filter(user=request.user),
-        'role': get_user_primary_role(request.user),
+        'role': role_for(request.user),
         'collections': Collection.objects.filter(owner=request.user),
         'quizzes': Quiz.objects.filter(owner=request.user),
         'role_applications': RoleApplication.objects.filter(user=request.user),

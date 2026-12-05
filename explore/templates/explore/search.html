@@ -131,7 +131,6 @@
           {% endif %}
         {% else %}
           <div class="intro-grid">
-            <div class="intro-number">01 <span>/ ΑΝΑΚΑΛΥΨΗ</span></div>
             <p>Από αρχαία χειρόγραφα μέχρι σύγχρονα έργα τέχνης. Κάθε αντικείμενο αφηγείται μια ιστορία — βρες αυτή που σε εμπνέει.</p>
             <div class="intro-mark" aria-hidden="true">✳</div>
           </div>
@@ -140,17 +139,18 @@
     </section>
   </main>
 
-  <footer>
-    <div class="shell footer-inner">
+  <footer class="privacy-footer">
+    <div class="shell privacy-footer-inner">
       <span>© {% now 'Y' %} MNEMIA</span>
-      <span>EXPLORE · PRESERVE · EXPERIENCE</span>
-      <a href="https://www.europeana.eu/" target="_blank" rel="noopener noreferrer">Powered by Europeana ↗</a>
+      <nav aria-label="Νομικές πληροφορίες">
+        <a href="{% url 'privacy_policy' %}">Πολιτική Απορρήτου</a>
+        <a href="{% url 'cookie_policy' %}">Cookies</a>
+        <a href="{% url 'terms_of_use' %}">Όροι Χρήσης</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'privacy_dashboard' %}">Τα δεδομένα μου</a>
+        {% endif %}
+      </nav>
     </div>
-    <nav class="privacy-links" aria-label="Νομικές πληροφορίες">
-      <a href="{% url 'privacy_policy' %}">Πολιτική Απορρήτου</a>
-      <a href="{% url 'cookie_policy' %}">Cookies</a>
-      <a href="{% url 'terms_of_use' %}">Όροι Χρήσης</a>
-    </nav>
   </footer>
 
   <script src="{% static 'explore/search.js' %}" defer></script>

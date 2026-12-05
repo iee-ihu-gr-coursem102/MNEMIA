@@ -39,7 +39,10 @@ class Collection(models.Model):
 
     class Meta:
         ordering = ['-created_at']
-        permissions = [('publish_exhibition', 'Can publish public exhibitions')]
+        permissions = [
+            ('publish_exhibition', 'Can publish public exhibitions'),
+            ('create_educational', 'Can create educational collections'),
+        ]
 
     def __str__(self) -> str:
         return self.title

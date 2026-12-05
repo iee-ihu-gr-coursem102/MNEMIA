@@ -1,16 +1,18 @@
-# Ρύθμιση Ρόλων & Δικαιωμάτων (RBAC) — MNEMIA
+# Σύστημα Ρόλων & Δικαιωμάτων (RBAC) — MNEMIA
 
-Η εφαρμογή **MNEMIA** υλοποιεί σύστημα ελέγχου πρόσβασης βάσει ρόλων (Role-Based Access Control) μέσω των ενσωματωμένων `Group` και `Permission` του Django (`explore/roles.py`).
+## 1. Ρόλοι και Δικαιώματα
 
-## 1. Πίνακας Ρόλων & Δικαιωμάτων
+Η αντιστοίχιση υλοποιείται στο `explore/roles.py` μέσω της συνάρτησης `configure_roles()` και της `role_for(user)`:
 
-| Ρόλος | Τύπος | Προσαρμοσμένα Δικαιώματα (`codename`) | Περιγραφή |
-| :--- | :--- | :--- | :--- |
-| **Guest** | Μη συνδεδεμένος | — | Περιήγηση αρχικής σελίδας, αναζήτηση Europeana και προβολή χάρτη. |
-| **Member** | `Group` | — | Αποθήκευση αγαπημένων, δημιουργία ιδιωτικών συλλογών, συμμετοχή σε κουίζ. |
-| **Curator** | `Group` | `explore.publish_exhibition` | Δημοσίευση και διαχείριση δημόσιων εκθέσεων (`Collection`). |
-| **Educator** | `Group` | `explore.create_educational_quiz` | Δημιουργία, επεξεργασία και ανάθεση εκπαιδευτικών κουίζ (`Quiz`). |
-| **Admin** | `Group` / `Superuser` | `explore.publish_exhibition`, `explore.create_educational_quiz` | Πλήρης διαχειριστικός έλεγχος και έγκριση αιτήσεων αναβάθμισης ρόλου. |
+| Ρόλος | Δικαιώματα |
+| :--- | :--- |
+| **Guest** | Μη αυθεντικοποιημένος χρήστης (προεπιλεγμένη πρόσβαση ανάγνωσης). |
+| **Member** | CRUD δικαιώματα για `Favorite`, `Collection` και `CollectionItem` (χωρίς `change_collectionitem`). |
+| **Educator** | Δικαιώματα `Member` + `collection.create_educational`, CRUD για `Quiz` & `QuizQuestion`, και `quiz.create_educational_quiz`. |
+| **Curator** | Δικαιώματα `Member` + `collection.publish_exhibition`. |
+| **Admin** | Όλα τα δικαιώματα της εφαρμογής `explore` (ή `is_superuser`). |
+
+**Ιεραρχία προτεραιότητας (`role_for`):** `Admin` > `Curator` > `Educator` > `Member` > `Guest`.
 
 ## 2. Αρχικοποίηση Ρόλων
 

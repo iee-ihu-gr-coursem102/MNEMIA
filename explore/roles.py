@@ -56,12 +56,12 @@ def can_create_quiz(user: AbstractBaseUser | AnonymousUser) -> bool:
     return bool(is_admin(user) or user.has_perm('explore.create_educational_quiz'))
 
 
-def get_user_primary_role(user: AbstractBaseUser | AnonymousUser) -> str:
+def role_for(user: AbstractBaseUser | AnonymousUser) -> str:
     if not user.is_authenticated:
-        return ROLE_GUEST
-    for role in (ROLE_ADMIN, ROLE_EDUCATOR, ROLE_CURATOR, ROLE_MEMBER):
-        if role == ROLE_ADMIN and is_admin(user):
-            return ROLE_ADMIN
-        if user_has_role(user, role):
-            return role
-    return ROLE_MEMBER
+        return 'Guest'
+    if user.is_superuser or user.groups.filter(name='Admin').exists():
+        return 'Admin'
+    for name in ('Curator', 'Educator', 'Member'):
+        if user.groups.filter(name=name).exists():
+            return name
+    return 'Member'

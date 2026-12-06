@@ -1,80 +1,77 @@
 from __future__ import annotations
 
-from io import StringIO
-
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import AnonymousUser, Group
+from django.contrib.auth.models import AnonymousUser, Group, Permission
 from django.core.management import call_command
 from django.test import TestCase
 
 from explore.roles import (
-    ROLE_ADMIN,
-    ROLE_CURATOR,
-    ROLE_EDUCATOR,
-    ROLE_GUEST,
-    ROLE_MEMBER,
-    can_create_quiz,
-    can_publish_exhibition,
-    get_user_primary_role,
-    is_admin,
+    EDUCATOR_EXTRA_PERMS,
+    MEMBER_PERMS,
+    ROLE_NAMES,
+    configure_roles,
+    role_for,
 )
 
 User = get_user_model()
 
 
 class RoleSetupAndPermissionsTests(TestCase):
-    def test_setup_roles_is_idempotent(self) -> None:
-        out = StringIO()
-        call_command('setup_roles', stdout=out)
-        call_command('setup_roles', stdout=out)
+    def setUp(self) -> None:
+        configure_roles()
 
-        self.assertEqual(Group.objects.count(), 4)
-        curator = Group.objects.get(name=ROLE_CURATOR)
-        educator = Group.objects.get(name=ROLE_EDUCATOR)
-        admin = Group.objects.get(name=ROLE_ADMIN)
+    def test_configure_roles_is_idempotent_and_creates_all_groups(self) -> None:
+        configure_roles()
+        existing = set(Group.objects.values_list('name', flat=True))
+        self.assertTrue(set(ROLE_NAMES).issubset(existing))
 
-        self.assertEqual(
-            list(curator.permissions.values_list('codename', flat=True)),
-            ['publish_exhibition'],
+    def test_setup_roles_management_command(self) -> None:
+        Group.objects.all().delete()
+        call_command('setup_roles')
+        self.assertEqual(Group.objects.filter(name__in=ROLE_NAMES).count(), len(ROLE_NAMES))
+
+    def test_role_permissions_assignment(self) -> None:
+        member_perms = set(
+            Group.objects.get(name='Member').permissions.values_list(
+                'content_type__model', 'codename'
+            )
         )
-        self.assertEqual(
-            list(educator.permissions.values_list('codename', flat=True)),
-            ['create_educational_quiz'],
+        educator_perms = set(
+            Group.objects.get(name='Educator').permissions.values_list(
+                'content_type__model', 'codename'
+            )
         )
-        self.assertEqual(
-            set(admin.permissions.values_list('codename', flat=True)),
-            {'publish_exhibition', 'create_educational_quiz'},
+        curator_perms = set(
+            Group.objects.get(name='Curator').permissions.values_list(
+                'content_type__model', 'codename'
+            )
         )
+        admin_count = Group.objects.get(name='Admin').permissions.count()
+        total_explore_perms = Permission.objects.filter(content_type__app_label='explore').count()
 
-    def test_guest_and_member_permissions(self) -> None:
-        call_command('setup_roles', stdout=StringIO())
-        guest = AnonymousUser()
-        member = User.objects.create_user(username='member1', password='pw')
-        member.groups.add(Group.objects.get(name=ROLE_MEMBER))
+        self.assertEqual(member_perms, set(MEMBER_PERMS))
+        self.assertEqual(educator_perms, set(MEMBER_PERMS) | set(EDUCATOR_EXTRA_PERMS))
+        self.assertEqual(
+            curator_perms, set(MEMBER_PERMS) | {('collection', 'publish_exhibition')}
+        )
+        self.assertEqual(admin_count, total_explore_perms)
 
-        self.assertEqual(get_user_primary_role(guest), ROLE_GUEST)
-        self.assertFalse(can_publish_exhibition(guest))
-        self.assertFalse(can_create_quiz(guest))
+    def test_role_for_hierarchy(self) -> None:
+        self.assertEqual(role_for(AnonymousUser()), 'Guest')
 
-        self.assertEqual(get_user_primary_role(member), ROLE_MEMBER)
-        self.assertFalse(can_publish_exhibition(member))
-        self.assertFalse(can_create_quiz(member))
+        user = User.objects.create_user(username='tester', password='StrongPassword123!')
+        self.assertEqual(role_for(user), 'Member')
 
-    def test_curator_educator_and_admin_permissions(self) -> None:
-        call_command('setup_roles', stdout=StringIO())
-        curator = User.objects.create_user(username='curator1', password='pw')
-        curator.groups.add(Group.objects.get(name=ROLE_CURATOR))
+        user.groups.add(Group.objects.get(name='Educator'))
+        self.assertEqual(role_for(user), 'Educator')
 
-        educator = User.objects.create_user(username='educator1', password='pw')
-        educator.groups.add(Group.objects.get(name=ROLE_EDUCATOR))
+        user.groups.add(Group.objects.get(name='Curator'))
+        self.assertEqual(role_for(user), 'Curator')
 
-        admin = User.objects.create_user(username='admin1', password='pw')
-        admin.groups.add(Group.objects.get(name=ROLE_ADMIN))
+        user.groups.add(Group.objects.get(name='Admin'))
+        self.assertEqual(role_for(user), 'Admin')
 
-        self.assertTrue(can_publish_exhibition(curator))
-        self.assertFalse(can_create_quiz(curator))
-        self.assertTrue(can_create_quiz(educator))
-        self.assertFalse(can_publish_exhibition(educator))
-        self.assertTrue(is_admin(admin))
-        self.assertTrue(can_publish_exhibition(admin))
-        self.assertTrue(can_create_quiz(admin))
+        superuser = User.objects.create_superuser(
+            username='root', email='root@example.com', password='StrongPassword123!'
+        )
+        self.assertEqual(role_for(superuser), 'Admin')

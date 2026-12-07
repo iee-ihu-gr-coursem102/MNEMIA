@@ -1,0 +1,110 @@
+{% load static %}
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101d29">
+  <meta name="description" content="MNEMIA — ανακάλυψε έργα τέχνης, μουσεία και ψηφιακούς θησαυρούς πολιτιστικής κληρονομιάς μέσω της Europeana.">
+  
+  <!-- Αρχική σελίδα (home) — Δημιουργείται από το explore/views.py, συνάρτηση home() -->
+
+  <!-- Τίτλος -->
+  <title>MNEMIA | Explore · Preserve · Experience</title>
+
+  <!-- Εικονίδιο εφαρμογής για iOS / PWA -->
+  <link rel="apple-touch-icon" type="image/png" href="{% static 'explore/mnemia-logo.png' %}">
+
+  <!-- Favicon (εικονίδιο browser) -->
+  <link rel="icon" href="{% static 'explore/favicon.ico' %}">
+
+  <!-- Preconnect: γρηγορότερη φόρτωση των Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <!-- Κύρια CSS αρχεία της εφαρμογής -->
+  <link rel="stylesheet" href="{% static 'explore/style.css' %}">
+  <link rel="stylesheet" href="{% static 'explore/accounts.css' %}">
+</head>
+
+<body>
+{% include 'explore/partials/navbar.html' %}
+  <!-- Μηνύματα Django (επιτυχία σύνδεσης, σφάλματα φόρμας) -->
+  <!-- Το message.tags δίνει CSS class ανάλογα με το επίπεδο: success, error, warning κ.λπ. -->
+  {% if messages %}  
+  <div class="shell message-area">
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+     {% endfor %}
+    </div>
+  {% endif %}
+  <main>
+    <!-- Hero section: κεντρικό banner της αρχικής σελίδας -->
+    <section class="hero">
+      <div class="shell hero-inner">
+        <div class="hero-copy">
+          <!-- Σλάιντ 1/3: EXPLORE — βασικό μήνυμα της πύλης -->
+          <div class="hero-slide hero-slide--1">
+            <div class="eyebrow"><span class="line"></span> ΜΙΑ ΨΗΦΙΑΚΗ ΠΥΛΗ ΣΤΟΝ ΠΟΛΙΤΙΣΜΟ</div>
+            <h1>Το παρελθόν<br>ορίζει <em> το μέλλον.</em></h1>
+            <p class="lead">Ανακάλυψε την τέχνη, την ιστορία και την πολιτιστική κληρονομιά μέσα από χιλιάδες ψηφιακές συλλογές της Ευρώπης.</p>
+            <a class="primary-link" href="{% url 'search' %}">Ξεκίνα την εξερεύνηση <span aria-hidden="true">↗</span></a>
+          </div>
+
+          <!-- Σλάιντ 2/3: PRESERVE — διάσωση της ψηφιακής κληρονομιάς -->
+          <div class="hero-slide hero-slide--2">
+            <div class="eyebrow"><span class="line"></span> ΔΙΑΣΩΣΗ ΨΗΦΙΑΚΗΣ ΚΛΗΡΟΝΟΜΙΑΣ</div>
+            <h1>Η ιστορία<br><em>διατηρείται ψηφιακά.</em></h1>
+            <p class="lead">Χιλιάδες έργα τέχνης, χειρόγραφα και αρχειακά τεκμήρια από μουσεία και βιβλιοθήκες της Ευρώπης, προστατευμένα στο ψηφιακό σήμερα.</p>
+            <a class="primary-link" href="{% url 'search' %}">Δες τις συλλογές <span aria-hidden="true">↗</span></a>
+          </div>
+
+          <!-- Σλάιντ 3/3: EXPERIENCE — εξερεύνηση -->
+          <div class="hero-slide hero-slide--3">
+            <div class="eyebrow"><span class="line"></span> ΜΙΑ ΖΩΝΤΑΝΗ ΕΜΠΕΙΡΙΑ</div>
+            <h1>Ζήσε<br><em>την ιστορία.</em></h1>
+            <p class="lead">Ταξίδεψε από το παρελθόν στο παρόν μέσα από ψηφιακές συλλογές και ανακάλυψε ιστορίες που διαμορφώνουν τον πολιτισμό μας.</p>
+            <a class="primary-link" href="{% url 'search' %}">Ξεκίνα το ταξίδι <span aria-hidden="true">↗</span></a>
+          </div>
+
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-orbit orbit-one"></div>
+          <div class="art-orbit orbit-two"></div>
+          <div class="art-plaque">Η ΚΛΗΡΟΝΟΜΙΑ ΜΑΣ<br><strong>ΣΤΟ ΨΗΦΙΑΚΟ ΣΗΜΕΡΑ</strong></div>
+          <img src="{% static 'explore/mnemia-logo.png' %}" alt="">
+        </div>
+      </div>
+    </section>
+
+    <!-- About section: η φιλοσοφία του MNEMIA -->
+    <section class="about" id="about">
+      <div class="shell about-grid">
+        <div>
+          <div class="eyebrow"><span class="line"></span> Η ΦΙΛΟΣΟΦΙΑ ΜΑΣ</div>
+          <h2>Η μνήμη μας<br><em>συνδέει.</em></h2>
+        </div>
+        <div>
+          <p>Το MNEMIA είναι ένας χώρος ψηφιακής εξερεύνησης της πολιτιστικής κληρονομιάς. Συνδέει το χθες με το σήμερα και κάνει την ανακάλυψη προσβάσιμη σε όλους.</p>
+          <span class="about-note">Με δεδομένα από τη <a href="https://www.europeana.eu/el" target="_blank" rel="noopener noreferrer">Europeana</a></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer: πνευματικά δικαιώματα και σύνδεσμοι Europeana -->
+  <footer class="privacy-footer">
+    <div class="shell privacy-footer-inner">
+      <span>© {% now 'Y' %} MNEMIA</span>
+      <nav aria-label="Νομικές πληροφορίες">
+        <a href="{% url 'privacy_policy' %}">Πολιτική Απορρήτου</a>
+        <a href="{% url 'cookie_policy' %}">Cookies</a>
+        <a href="{% url 'terms_of_use' %}">Όροι Χρήσης</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'privacy_dashboard' %}">Τα δεδομένα μου</a>
+        {% endif %}
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

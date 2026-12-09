@@ -1,0 +1,47 @@
+{% load static %}
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <!--Τίτλος-->
+  <title>{% block title %}MNEMIA{% endblock %}</title>
+  <link rel="icon" href="{% static 'explore/mnemia-logo.png' %}">
+  
+  <!--Core Stylesheet-->
+  <link rel="stylesheet" href="{% static 'explore/style.css' %}">
+  <link rel="stylesheet" href="{% static 'explore/accounts.css' %}">
+</head>
+<body class="account-page">
+
+  {% include 'explore/partials/navbar.html' %}
+
+  {% if messages %}
+    <div class="shell message-area">
+      {% for message in messages %}
+        <p class="alert">{{ message }}</p> 
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main class="shell account-main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="privacy-footer">
+    <div class="shell privacy-footer-inner">
+      <span>© {% now 'Y' %} MNEMIA</span>
+      <nav aria-label="Νομικές πληροφορίες">
+        <a href="{% url 'privacy_policy' %}">Πολιτική Απορρήτου</a>
+        <a href="{% url 'cookie_policy' %}">Cookies</a>
+        <a href="{% url 'terms_of_use' %}">Όροι Χρήσης</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'privacy_dashboard' %}">Τα δεδομένα μου</a>
+        {% endif %}
+      </nav>
+    </div>
+  </footer>
+
+</body>
+</html>

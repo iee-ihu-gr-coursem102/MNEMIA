@@ -1,0 +1,103 @@
+{% extends 'explore/base_account.html' %}
+<!-- Το template κληρονομεί το βασικό layout της σελίδας λογαριασμού. -->
+{% block title %}Ο λογαριασμός μου · MNEMIA{% endblock %}
+<!-- Ο τίτλος εμφανίζεται στη γραμμή του προγράμματος περιήγησης/καρτέλα. -->
+{% block content %}
+<!-- Επισκόπηση του λογαριασμού και σύνδεσμος προς την εξερεύνηση εκθεμάτων. -->
+<section class="profile-heading">
+  <span class="account-kicker">Η ΠΡΟΣΩΠΙΚΗ ΣΟΥ ΣΥΛΛΟΓΗ</span>
+  <h1>Καλώς ήρθες, <em>{{ user.first_name|default:user.username }}.</em></h1>
+  <p>{{ user.email }} · {{ favorites|length }} αγαπημένα εκθέματα</p>
+  <a class="account-button" href="{% url 'search' %}#discover">Ανακάλυψε εκθέματα ↗</a>
+</section>
+
+<!-- Εμφάνιση του τρέχοντος ρόλου και πρόσβαση στο προσωπικό dashboard GDPR. -->
+<p><strong>Ρόλος λογαριασμού:</strong> {{ role }}</p>
+<p><a class="account-button" href="{% url 'privacy_dashboard' %}">Τα προσωπικά μου δεδομένα &amp; GDPR</a></p>
+
+<!-- Ενότητα αιτήσεων για εξειδικευμένους ρόλους Educator ή Curator. -->
+<section class="role-applications">
+  <h2>Πιστοποίηση ιδιότητας</h2>
+  <p>Είσαι εκπαιδευτικός ή επιμελητής πολιτιστικού περιεχομένου; Μπορείς να ζητήσεις ειδικό ρόλο με βεβαίωση ιδιότητας.</p>
+  <p><a class="account-button" href="{% url 'role_application' %}">Αίτηση Educator / Curator</a></p>
+
+  <h3>Οι αιτήσεις μου</h3>
+  {% for application in role_applications %}
+    <p>
+      {{ application.get_requested_role_display }} — {{ application.get_status_display }}
+      {% if application.review_note %} · {{ application.review_note }}{% endif %}
+    </p>
+  {% empty %}
+    <p>Δεν έχεις υποβάλει αίτηση.</p>
+  {% endfor %}
+</section>
+
+<!-- Εμφάνιση των συλλογών που έχει δημιουργήσει ο χρήστης. -->
+<h2>Οι συλλογές μου</h2>
+<p><a class="account-button" href="{% url 'collection_create' %}">+ Νέα συλλογή</a></p>
+{% for collection in collections %}
+  <p>
+    <a href="{% url 'collection_detail' collection.pk %}">{{ collection.title }}</a>
+    · {{ collection.get_kind_display }}
+  </p>
+{% empty %}
+  <p>Δεν έχεις δημιουργήσει συλλογές.</p>
+{% endfor %}
+
+<!-- Οι επιλογές για κουίζ εμφανίζονται μόνο σε χρήστες με σχετικό permission. -->
+{% if perms.explore.create_educational_quiz %}
+  <h2>Εκπαιδευτικά κουίζ</h2>
+  <p><a class="account-button" href="{% url 'quiz_create' %}">+ Νέο κουίζ</a></p>
+  {% for quiz in quizzes %}
+    <p><a href="{% url 'quiz_detail' quiz.pk %}">{{ quiz.title }}</a></p>
+  {% empty %}
+    <p>Δεν έχεις δημιουργήσει κουίζ.</p>
+  {% endfor %}
+{% endif %}
+
+<!-- Λίστα αγαπημένων εκθεμάτων με δυνατότητα εμφάνισης και αφαίρεσης. -->
+<h2>Τα αγαπημένα μου</h2>
+{% if favorites %}
+  <div class="favorites-grid">
+    {% for item in favorites %}
+      <article class="favorite-card">
+        {% if item.image %}
+          <img src="{{ item.image }}" alt="{{ item.title }}" loading="lazy">
+        {% endif %}
+        <div class="favorite-details">
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.provider }}</p>
+          <a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">Προβολή στη Europeana ↗</a>
+
+          <!-- Η φόρμα αφαιρεί το εκθεματικό αρχείο με POST αίτηση και προστασία CSRF. -->
+          <form method="post" action="{% url 'toggle_favorite' %}">
+            {% csrf_token %}
+            <input type="hidden" name="record_id" value="{{ item.record_id }}">
+            <input type="hidden" name="next" value="{% url 'profile' %}">
+            <button class="remove-favorite" type="submit">Αφαίρεση από αγαπημένα</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-favorites">
+    Δεν έχεις αποθηκεύσει ακόμη εκθέματα. Ξεκίνα την εξερεύνηση και πάτησε «♡ Αγαπημένο» σε όσα σου αρέσουν.
+  </div>
+{% endif %}
+
+<!-- Εμφάνιση των κουίζ που έχουν ανατεθεί στον τρέχοντα χρήστη. -->
+<h2>Κουίζ που μου έχουν ανατεθεί</h2>
+{% if assigned_quizzes %}
+  <ul>
+    {% for assignment in assigned_quizzes %}
+      <li>
+        <a href="{% url 'quiz_detail' assignment.quiz.pk %}">{{ assignment.quiz.title }}</a>
+        (από {{ assignment.quiz.owner.username }})
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>Δεν σου έχει ανατεθεί κάποιο κουίζ.</p>
+{% endif %}
+{% endblock %}

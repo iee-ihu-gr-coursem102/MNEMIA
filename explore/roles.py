@@ -46,6 +46,30 @@ def configure_roles() -> None:
         group.permissions.set(perms)
 
 
+def user_has_role(user: AbstractBaseUser | AnonymousUser, role_name: str) -> bool:
+    if not user.is_authenticated:
+        return False
+    return user.groups.filter(name=role_name).exists()
+
+
+def is_admin(user: AbstractBaseUser | AnonymousUser) -> bool:
+    if not user.is_authenticated:
+        return False
+    return bool(user.is_superuser or user_has_role(user, 'Admin'))
+
+
+def can_publish_exhibition(user: AbstractBaseUser | AnonymousUser) -> bool:
+    if not user.is_authenticated:
+        return False
+    return bool(is_admin(user) or user.has_perm('explore.publish_exhibition'))
+
+
+def can_create_quiz(user: AbstractBaseUser | AnonymousUser) -> bool:
+    if not user.is_authenticated:
+        return False
+    return bool(is_admin(user) or user.has_perm('explore.create_educational_quiz'))
+
+
 def role_for(user: AbstractBaseUser | AnonymousUser) -> str:
     if not user.is_authenticated:
         return 'Guest'

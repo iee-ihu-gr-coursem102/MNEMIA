@@ -4,10 +4,24 @@ from .accounts import (
     MnemiaLoginView,
     profile,
     register,
+    toggle_favorite,
+)
+from .collections import (
+    collection_add_item,
+    collection_create,
+    collection_delete,
+    collection_detail,
+    exhibition_list,
 )
 
-__all__ = [ 'MnemiaLoginView' , 
-           'profile' , 
-           'register'
-           ]
-
+__all__ = [
+    'MnemiaLoginView',
+    'collection_add_item',
+    'collection_create',
+    'collection_delete',
+    'collection_detail',
+    'exhibition_list',
+    'profile',
+    'register',
+    'toggle_favorite',
+]

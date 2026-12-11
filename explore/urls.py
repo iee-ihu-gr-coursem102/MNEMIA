@@ -1,13 +1,19 @@
 from __future__ import annotations
 
-from django.contrib.auth.views import  LogoutView
-from django.urls import URLPattern, path
+from django.contrib.auth.views import LogoutView
+from django.urls import URLPattern, URLResolver, path
 
 from . import views
 
-urlpatterns : list[URLPattern] = [
+urlpatterns: list[URLPattern | URLResolver] = [
     path('login/', views.MnemiaLoginView.as_view(), name='login'),
     path('register/', views.register, name='register'),
     path('logout/', LogoutView.as_view(next_page='login'), name='logout'),
     path('account/', views.profile, name='profile'),
+    path('favorites/toggle/', views.toggle_favorite, name='toggle_favorite'),
+    path('collections/new/', views.collection_create, name='collection_create'),
+    path('collections/<int:pk>/', views.collection_detail, name='collection_detail'),
+    path('collections/<int:pk>/add/', views.collection_add_item, name='collection_add_item'),
+    path('collections/<int:pk>/delete/', views.collection_delete, name='collection_delete'),
+    path('exhibitions/', views.exhibition_list, name='exhibition_list'),
 ]

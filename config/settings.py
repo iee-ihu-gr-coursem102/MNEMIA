@@ -136,3 +136,11 @@ LOGOUT_REDIRECT_URL = 'search'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 PRIVATE_DOCUMENT_ROOT = BASE_DIR / 'private_role_documents'
+
+
+# Europeana API Configuration
+EUROPEANA_API_KEY = os.getenv('EUROPEANA_API_KEY', '').strip()
+EUROPEANA_API_BASE_URL = os.getenv(
+    'EUROPEANA_API_BASE_URL', 'https://api.europeana.eu'
+).rstrip('/')
+EUROPEANA_TIMEOUT = int(os.getenv('EUROPEANA_TIMEOUT', '10'))

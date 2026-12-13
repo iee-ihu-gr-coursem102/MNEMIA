@@ -208,7 +208,7 @@ class EuropeanaClient:
     """Ενιαίος πελάτης επικοινωνίας με το Europeana REST API v2."""
 
     def __init__(self, api_key: str | None = None, timeout: int = 20) -> None:
-        raw_key = api_key if api_key is not None else os.getenv(settings, 'EUROPEANA_API_KEY', '')
+        raw_key = (api_key if api_key is not None else (os.getenv('EUROPEANA_API_KEY')  or getattr(settings, 'EUROPEANA_API_KEY', '') ) )
         self.api_key: str = (raw_key or '').strip()
         self.timeout: int = timeout
 

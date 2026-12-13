@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from typing import Any
+import os 
 
 import requests
 from django.conf import settings
@@ -207,7 +208,7 @@ class EuropeanaClient:
     """Ενιαίος πελάτης επικοινωνίας με το Europeana REST API v2."""
 
     def __init__(self, api_key: str | None = None, timeout: int = 20) -> None:
-        raw_key = api_key if api_key is not None else getattr(settings, 'EUROPEANA_API_KEY', '')
+        raw_key = api_key if api_key is not None else os.getenv(settings, 'EUROPEANA_API_KEY', '')
         self.api_key: str = (raw_key or '').strip()
         self.timeout: int = timeout
 

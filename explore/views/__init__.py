@@ -14,6 +14,12 @@ from .collections import (
     exhibition_list,
 )
 
+
+from .search import (
+    home,
+    search,
+)
+
 __all__ = [
     'MnemiaLoginView',
     'collection_add_item',
@@ -25,3 +31,4 @@ __all__ = [
     'register',
     'toggle_favorite',
 ]
+

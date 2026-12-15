@@ -14,7 +14,6 @@ from .collections import (
     exhibition_list,
 )
 
-
 from .search import (
     home,
     search,

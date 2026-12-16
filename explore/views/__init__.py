@@ -13,7 +13,6 @@ from .collections import (
     collection_detail,
     exhibition_list,
 )
-
 from .search import (
     home,
     search,
@@ -29,5 +28,7 @@ __all__ = [
     'profile',
     'register',
     'toggle_favorite',
+    'home',
+    'search',
 ]
 

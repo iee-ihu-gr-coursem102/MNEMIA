@@ -16,4 +16,18 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path('collections/<int:pk>/add/', views.collection_add_item, name='collection_add_item'),
     path('collections/<int:pk>/delete/', views.collection_delete, name='collection_delete'),
     path('exhibitions/', views.exhibition_list, name='exhibition_list'),
+    path('quizzes/new/', views.quiz_create, name='quiz_create'),
+    path('quizzes/<int:pk>/', views.quiz_detail, name='quiz_detail'),
+    path('quizzes/<int:pk>/questions/', views.quiz_add_question, name='quiz_add_question'),
+    path(
+        'quizzes/<int:pk>/questions/<int:question_pk>/edit/',
+        views.quiz_edit_question,
+        name='quiz_edit_question',
+    ),
+    path(
+        'quizzes/<int:pk>/questions/<int:question_pk>/delete/',
+        views.quiz_delete_question,
+        name='quiz_delete_question',
+    ),
+    path('quizzes/<int:pk>/delete/', views.quiz_delete, name='quiz_delete'),
 ]

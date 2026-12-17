@@ -6,9 +6,11 @@ from django.urls import URLPattern, URLResolver, path
 from . import views
 
 urlpatterns: list[URLPattern | URLResolver] = [
+    path('', views.home, name='home'),
+    path('search/', views.search, name='search'),
     path('login/', views.MnemiaLoginView.as_view(), name='login'),
     path('register/', views.register, name='register'),
-    path('logout/', LogoutView.as_view(next_page='login'), name='logout'),
+    path('logout/', LogoutView.as_view(next_page='home'), name='logout'),
     path('account/', views.profile, name='profile'),
     path('favorites/toggle/', views.toggle_favorite, name='toggle_favorite'),
     path('collections/new/', views.collection_create, name='collection_create'),

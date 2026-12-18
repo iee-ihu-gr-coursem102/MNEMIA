@@ -13,7 +13,9 @@
 
 <!-- Εμφάνιση του τρέχοντος ρόλου και πρόσβαση στο προσωπικό dashboard GDPR. -->
 <p><strong>Ρόλος λογαριασμού:</strong> {{ role }}</p>
+{% comment "Προσωρινά ανενεργό έως την υλοποίηση του task Ιδιωτικότητας/GDPR" %}
 <p><a class="account-button" href="{% url 'privacy_dashboard' %}">Τα προσωπικά μου δεδομένα &amp; GDPR</a></p>
+{% endcomment %}
 
 <!-- Ενότητα αιτήσεων για εξειδικευμένους ρόλους Educator ή Curator. -->
 <section class="role-applications">

@@ -65,7 +65,9 @@
             <strong>🗺 Εξερεύνησε τον πολιτισμό στον χάρτη</strong>
             <p>Ανακάλυψε γεωγραφικά τεκμηριωμένα εκθέματα από τις συλλογές της Europeana.</p>
           </div>
-          <a href="{% url 'cultural_map' %}?q={{ query|default:'ancient Greece'|urlencode }}">Άνοιγμα χάρτη ↗</a>
+          {% comment "Προσωρινά ανενεργό έως την ολοκλήρωση του task του Χάρτη" %}
+             <a href="{% url 'cultural_map' %}" {% if current == 'cultural_map' %}aria-current="page"{% endif %}>Χάρτης</a>
+          {% endcomment %}
         </div>
 
         <div class="suggestions">

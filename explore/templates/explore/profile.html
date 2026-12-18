@@ -21,7 +21,9 @@
 <section class="role-applications">
   <h2>Πιστοποίηση ιδιότητας</h2>
   <p>Είσαι εκπαιδευτικός ή επιμελητής πολιτιστικού περιεχομένου; Μπορείς να ζητήσεις ειδικό ρόλο με βεβαίωση ιδιότητας.</p>
+  {% comment "Προσωρινά ανενεργό έως την υλοποίηση του task αιτήσεων Educator/Curator" %}
   <p><a class="account-button" href="{% url 'role_application' %}">Αίτηση Educator / Curator</a></p>
+  {% endcomment %}
 
   <h3>Οι αιτήσεις μου</h3>
   {% for application in role_applications %}
@@ -47,6 +49,7 @@
 {% endfor %}
 
 <!-- Οι επιλογές για κουίζ εμφανίζονται μόνο σε χρήστες με σχετικό permission. -->
+{% comment "Προσωρινά ανενεργό έως τη συγχώνευση του Task #25 (Εκπαιδευτικά Κουίζ)" %}
 {% if perms.explore.create_educational_quiz %}
   <h2>Εκπαιδευτικά κουίζ</h2>
   <p><a class="account-button" href="{% url 'quiz_create' %}">+ Νέο κουίζ</a></p>
@@ -56,6 +59,7 @@
     <p>Δεν έχεις δημιουργήσει κουίζ.</p>
   {% endfor %}
 {% endif %}
+{% endcomment %}
 
 <!-- Λίστα αγαπημένων εκθεμάτων με δυνατότητα εμφάνισης και αφαίρεσης. -->
 <h2>Τα αγαπημένα μου</h2>
@@ -94,7 +98,10 @@
   <ul>
     {% for assignment in assigned_quizzes %}
       <li>
+        {% comment "Προσωρινά ανενεργό έως τη συγχώνευση του Task #25 (Εκπαιδευτικά Κουίζ)" %}
         <a href="{% url 'quiz_detail' assignment.quiz.pk %}">{{ assignment.quiz.title }}</a>
+        {% endcomment %}
+        <span>{{ assignment.quiz.title }}</span>
         (από {{ assignment.quiz.owner.username }})
       </li>
     {% endfor %}

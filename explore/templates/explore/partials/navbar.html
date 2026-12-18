@@ -15,7 +15,9 @@
       {% if user.is_authenticated %}
         <a href="{% url 'exhibition_list' %}" {% if current == 'exhibition_list' %}aria-current="page"{% endif %}>Δημόσιες Εκθέσεις</a>
         {% if perms.explore.create_educational_quiz %}
-          <a href="{% url 'quiz_create' %}" {% if current == 'quiz_create' %}aria-current="page"{% endif %}>Νέο Κουίζ</a>
+         {% comment "Προσωρινά ανενεργό έως τη συγχώνευση του Task #25 (Εκπαιδευτικά Κουίζ)" %}
+        <a href="{% url 'quiz_create' %}" {% if current == 'quiz_create' %}aria-current="page"{% endif %}>Νέο Κουίζ</a>
+         {% endcomment %}
         {% endif %}
       {% endif %}
     </nav>

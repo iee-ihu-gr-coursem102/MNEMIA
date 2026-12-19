@@ -1,0 +1,112 @@
+{% extends 'explore/base_account.html' %}
+{% block title %}{{ collection.title }} · MNEMIA{% endblock %}
+{% block content %}
+{# Επικεφαλίδα της συλλογής: τίτλος, τύπος, ορατότητα και περιγραφή. #}
+<section class="profile-heading">
+  <h1>{{ collection.title }}</h1>
+  <p>{{ collection.get_kind_display }} · {% if collection.is_public %}Δημόσια{% else %}Ιδιωτική{% endif %}</p>
+  <p>{{ collection.description }}</p>
+</section>
+
+{# Εμφάνιση όλων των εκθεμάτων που περιλαμβάνει η συλλογή. #}
+<h2>Εκθέματα ({{ enriched_items|length }})</h2>
+{% if enriched_items %}
+  <div class="favorites-grid">
+    {% for entry in enriched_items %}
+      <article class="favorite-card">
+        {# Η εικόνα εμφανίζεται μόνο αν υπάρχουν διαθέσιμα μεταδεδομένα με URL εικόνας. #}
+        {% if entry.metadata and entry.metadata.image %}
+          <img src="{{ entry.metadata.image }}" alt="{{ entry.item.title }}">
+        {% endif %}
+        <div class="favorite-details">
+          <h3>{{ entry.item.title }}</h3>
+
+          {# Βασικά μεταδεδομένα του εκθέματος από το Europeana. #}
+          {% if entry.metadata %}
+            <dl class="exhibit-meta-list">
+              <div>
+                <dt>Θέμα</dt>
+                <dd>{{ entry.metadata.subject }}</dd>
+              </div>
+              <div>
+                <dt>Ημερομηνία</dt>
+                <dd>{{ entry.metadata.date }}</dd>
+              </div>
+              <div>
+                <dt>Δημιουργός</dt>
+                <dd>{{ entry.metadata.creator }}</dd>
+              </div>
+            </dl>
+          {% endif %}
+
+          {# Σύνδεση προς το αρχικό record στο Europeana. #}
+          {% if entry.item.url %}
+            <a href="{{ entry.item.url }}" target="_blank" rel="noopener noreferrer">
+              Προβολή στη Europeana
+            </a>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  {# Κενή κατάσταση για συλλογές που δεν έχουν ακόμη εκθέματα. #}
+  <div class="empty-favorites">
+    <p>Η συλλογή δεν περιέχει ακόμη εκθέματα.</p>
+  </div>
+{% endif %}
+
+{# Προτάσεις εμφανίζονται μόνο σε δημόσιες εκθέσεις και όταν υπάρχουν διαθέσιμα αποτελέσματα. #}
+{% if is_public_exhibition and recommended_exhibitions %}
+  <section class="recommendations-section">
+    <h2>
+      {% if is_personalized %}
+        Προτεινόμενες εκθέσεις βάσει των αγαπημένων σου
+      {% else %}
+        Διαθέσιμες δημόσιες εκθέσεις
+      {% endif %}
+    </h2>
+    <div class="favorites-grid">
+      {% for rec in recommended_exhibitions %}
+        <article class="favorite-card">
+          <div class="favorite-details">
+            <h3>{{ rec.title }}</h3>
+            <p>{{ rec.description|default:"Δεν έχει προστεθεί περιγραφή."|truncatewords:20 }}</p>
+            <p class="exhibition-meta">
+              Επιμελητής: <strong>{{ rec.owner.username }}</strong> ·
+              Εκθέματα: <strong>{{ rec.items_count }}</strong>
+            </p>
+            <a href="{% url 'collection_detail' rec.pk %}" class="account-button">
+              Προβολή έκθεσης
+            </a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+
+{# Ενέργειες ιδιοκτήτη: προσθήκη εκθέματος και διαγραφή της συλλογής. #}
+{% if is_owner %}
+  <section class="recommendations-section">
+    <h2>Προσθήκη εκθέματος Europeana</h2>
+    <form method="post" action="{% url 'collection_add_item' collection.pk %}">
+      {% csrf_token %}
+      <div class="field">
+        <label for="id_record_id">Europeana record ID (π.χ. /123/abc):</label>
+        <input id="id_record_id" name="record_id" required maxlength="512">
+      </div>
+      <div class="field">
+        <label for="id_title">Τίτλος:</label>
+        <input id="id_title" name="title" maxlength="500">
+      </div>
+      <button class="account-button" type="submit">Προσθήκη</button>
+    </form>
+
+    <form method="post" action="{% url 'collection_delete' collection.pk %}" class="quiz-delete-form" onsubmit="return confirm('Είσαι σίγουρος ότι θέλεις να διαγράψεις αυτή τη συλλογή;');">
+      {% csrf_token %}
+      <button class="remove-favorite" type="submit">Διαγραφή συλλογής</button>
+    </form>
+  </section>
+{% endif %}
+{% endblock %}

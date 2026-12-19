@@ -44,3 +44,17 @@
 .role-application-field label{display:block;font-weight:600;margin-bottom:.4rem}
 .role-application-error{color:#9c2e2e}
 .role-application-note{font-size:.9rem}
+
+.account-card textarea,
+.account-card select{
+  display:block;
+  width:100%;
+  padding:13px;
+  border:1px solid #c8c2b7;
+  border-radius:7px;
+  background:#fff;
+  color:#142536;
+  font:inherit;
+  font-size:16px;
+  box-sizing:border-box;
+}

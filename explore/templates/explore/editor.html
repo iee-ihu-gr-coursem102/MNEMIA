@@ -2,18 +2,27 @@
 {% block title %}{{ heading }} · MNEMIA{% endblock %}
 {% block content %}
 {# Ενότητα επεξεργασίας για φόρμες προφίλ ή λογαριασμού. #}
-<section class="profile-heading">
+<section class="account-card">
   {# Ο τίτλος καθορίζεται δυναμικά ανάλογα με τη φόρμα που εμφανίζεται. #}
   <h1>{{ heading }}</h1>
 
   {# POST φόρμα με προστασία CSRF και αυτόματη απόδοση των πεδίων της. #}
   <form method="post">
     {% csrf_token %}
-    {{ form.as_p }}
+    {% for field in form %}
+      <div class="field">
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.help_text %}
+          <small>{{ field.help_text }}</small>
+        {% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
     <button class="account-button" type="submit">Αποθήκευση</button>
   </form>
 
   {# Επιστροφή στη σελίδα προφίλ/λογαριασμού. #}
   <p><a href="{% url 'profile' %}">← Ο λογαριασμός μου</a></p>
 </section>
-{% endblock %}
+{% endblock %} 

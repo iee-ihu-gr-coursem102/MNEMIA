@@ -1,0 +1,52 @@
+{% extends 'explore/base_account.html' %}
+{% block title %}Εγγραφή · MNEMIA{% endblock %}
+
+{% block content %}
+<!-- Κύριο περιεχόμενο της σελίδας εγγραφής -->
+<section class="account-card">
+    <!-- Ετικέτα και τίτλος για την ενότητα δημιουργίας λογαριασμού -->
+    <span class="account-kicker">ΓΙΝΕ ΜΕΛΟΣ</span>
+    <h1>Δημιούργησε <em>λογαριασμό.</em></h1>
+    <p>Αποθήκευσε εκθέματα και δημιούργησε την προσωπική σου συλλογή.</p>
+
+    <!-- Φόρμα εγγραφής χρήστη -->
+    <form method="post">
+        <!-- Προστατεύει από επιθέσεις CSRF -->
+        {% csrf_token %}
+
+        <!-- Εμφανίζει σφάλματα που δεν σχετίζονται με κάποιο συγκεκριμένο πεδίο -->
+        {% if form.non_field_errors %}
+            <div class="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <!-- Δημιουργία ενός πεδίου φόρμας για κάθε στοιχείο του Django form -->
+        {% for field in form %}
+            <div class="field">
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.help_text %}
+                    <small class="helptext">{{ field.help_text }}</small>
+                {% endif %}
+                {{ field.errors }}
+            </div>
+        {% endfor %}
+
+        <!-- Ενημέρωση απορρήτου και αποδοχή των όρων χρήσης -->
+        <p class="privacy-notice">
+            Με την εγγραφή σου ενημερώνεσαι για την επεξεργασία των δεδομένων σου σύμφωνα με την
+            <a href="{% url 'privacy_policy' %}" target="_blank" rel="noopener">Πολιτική Απορρήτου</a>
+            και τους
+            <a href="{% url 'terms_of_use' %}" target="_blank" rel="noopener">Όρους Χρήσης</a>.
+        </p>
+
+        <!-- Κουμπί υποβολής της φόρμας -->
+        <button class="account-button" type="submit">Δημιουργία λογαριασμού</button>
+    </form>
+
+    <!-- Σύνδεσμος για χρήστες που διαθέτουν ήδη λογαριασμό -->
+    <p>
+        Έχεις ήδη λογαριασμό;
+        <a href="{% url 'login' %}">Σύνδεση</a>
+    </p>
+</section>
+{% endblock %} 

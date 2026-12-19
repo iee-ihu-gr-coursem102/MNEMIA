@@ -1,0 +1,70 @@
+{% extends "explore/base_account.html" %}
+{% block title %}Δημόσιες Εκθέσεις | MNEMIA{% endblock %}
+
+{% block content %}
+{# Επικεφαλίδα και σύντομη περιγραφή της λειτουργίας αναζήτησης. #}
+<div class="profile-heading">
+  <p class="account-kicker">ΕΠΙΜΕΛΗΜΕΝΕΣ ΣΥΛΛΟΓΕΣ CURATOR</p>
+  <h1>Δημόσιες <em>Εκθέσεις</em></h1>
+  <p>Αναζήτησε δημόσιες εκθέσεις βάσει τίτλου και εξερεύνησε τα εκθέματα που περιλαμβάνουν.</p>
+</div>
+
+{# Φόρμα αναζήτησης: στέλνει τον όρο αναζήτησης ως παράμετρο q. #}
+<form method="get" action="{% url 'exhibition_list' %}" class="exhibition-search-bar">
+  <div class="field">
+    <label for="id_q">Αναζήτηση τίτλου / θέματος έκθεσης</label>
+    <input type="text" id="id_q" name="q" value="{{ query }}" placeholder="Πληκτρολόγησε λέξη-κλειδί από τον τίτλο της έκθεσης...">
+  </div>
+  <div class="exhibition-filter-actions">
+    <button type="submit" class="account-button">Αναζήτηση</button>
+    {# Εμφάνιση του συνδέσμου καθαρισμού μόνο όταν υπάρχει ενεργό φίλτρο. #}
+    {% if query %}
+      <a href="{% url 'exhibition_list' %}" class="exhibition-reset">Καθαρισμός</a>
+    {% endif %}
+  </div>
+</form>
+
+{# Πλήθος εκθέσεων που επέστρεψε η αναζήτηση ή όλη η δημόσια συλλογή. #}
+<p class="exhibition-count">Βρέθηκαν <strong>{{ total_exhibitions }}</strong> δημόσιες εκθέσεις.</p>
+
+{# Εμφάνιση των καρτών μόνο αν υπάρχουν αποτελέσματα. #}
+{% if page_obj.object_list %}
+  <div class="favorites-grid">
+    {# Κάθε δημόσια έκθεση παρουσιάζεται ως ξεχωριστή κάρτα. #}
+    {% for exhibition in page_obj %}
+      <article class="favorite-card">
+        <div class="favorite-details">
+          <h3>{{ exhibition.title }}</h3>
+          <p>{{ exhibition.description|default:"Δεν έχει προστεθεί περιγραφή."|truncatewords:24 }}</p>
+          <p class="exhibition-meta">
+            Επιμελητής: <strong>{{ exhibition.owner.username }}</strong> ·
+            Εκθέματα: <strong>{{ exhibition.items_count }}</strong>
+          </p>
+          {# Η σύνδεση ανοίγει τη δημόσια λεπτομέρεια της έκθεσης. #}
+          <a href="{% url 'collection_detail' exhibition.pk %}" class="account-button">
+            Προβολή εκθεμάτων
+          </a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  {# Σελιδοποίηση: εμφανίζεται μόνο αν υπάρχουν περισσότερες από μία σελίδες. #}
+  {% if page_obj.has_other_pages %}
+    <nav class="pagination" aria-label="Σελιδοποίηση εκθέσεων">
+      {% if page_obj.has_previous %}
+        <a href="?q={{ query|urlencode }}&page={{ page_obj.previous_page_number }}">Προηγούμενη</a>
+      {% endif %}
+      <span>Σελίδα {{ page_obj.number }} από {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a href="?q={{ query|urlencode }}&page={{ page_obj.next_page_number }}">Επόμενη</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  {# Κενή κατάσταση όταν δεν υπάρχουν εκθέσεις ή δεν βρέθηκαν αποτελέσματα. #}
+  <div class="empty-favorites">
+    <p>Δεν βρέθηκαν δημόσιες εκθέσεις με αυτόν τον τίτλο.</p>
+  </div>
+{% endif %}
+{% endblock %}

@@ -16,10 +16,6 @@ MEMBER_PERMS: tuple[tuple[str, str], ...] = (
 
 EDUCATOR_EXTRA_PERMS: tuple[tuple[str, str], ...] = (
     ('collection', 'create_educational'),
-    ('quiz', 'add_quiz'), ('quiz', 'change_quiz'), ('quiz', 'delete_quiz'),
-    ('quiz', 'view_quiz'), ('quiz', 'create_educational_quiz'),
-    ('quizquestion', 'add_quizquestion'), ('quizquestion', 'change_quizquestion'),
-    ('quizquestion', 'delete_quizquestion'), ('quizquestion', 'view_quizquestion'),
 )
 
 
@@ -39,43 +35,20 @@ def _build_role_permissions(
 
 
 def configure_roles() -> None:
-    """Ρυθμίζει τα δικαιώματα της εφαρμογής ανά ρόλο με ιδιοδύναμο τρόπο."""
+    """Ρυθμίζει τα δικαιώματα του Sprint 2 ανά ρόλο με ιδιοδύναμο τρόπο."""
     app_permissions = Permission.objects.filter(content_type__app_label='explore')
     for name, perms in _build_role_permissions(app_permissions).items():
         group, _ = Group.objects.get_or_create(name=name)
         group.permissions.set(perms)
 
 
-def user_has_role(user: AbstractBaseUser | AnonymousUser, role_name: str) -> bool:
-    if not user.is_authenticated:
-        return False
-    return user.groups.filter(name=role_name).exists()
-
-
-def is_admin(user: AbstractBaseUser | AnonymousUser) -> bool:
-    if not user.is_authenticated:
-        return False
-    return bool(user.is_superuser or user_has_role(user, 'Admin'))
-
-
-def can_publish_exhibition(user: AbstractBaseUser | AnonymousUser) -> bool:
-    if not user.is_authenticated:
-        return False
-    return bool(is_admin(user) or user.has_perm('explore.publish_exhibition'))
-
-
-def can_create_quiz(user: AbstractBaseUser | AnonymousUser) -> bool:
-    if not user.is_authenticated:
-        return False
-    return bool(is_admin(user) or user.has_perm('explore.create_educational_quiz'))
-
-
 def role_for(user: AbstractBaseUser | AnonymousUser) -> str:
     if not user.is_authenticated:
         return 'Guest'
-    if user.is_superuser or user.groups.filter(name='Admin').exists():
+    if user.is_superuser:
         return 'Admin'
-    for name in ('Curator', 'Educator', 'Member'):
-        if user.groups.filter(name=name).exists():
+    names = set(user.groups.values_list('name', flat=True))
+    for name in ('Admin', 'Curator', 'Educator', 'Member'):
+        if name in names:
             return name
     return 'Member'

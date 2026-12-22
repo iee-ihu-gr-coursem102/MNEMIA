@@ -1,11 +1,10 @@
 from __future__ import annotations
 
+import os
 import re
 from typing import Any
-import os 
 
 import requests
-from django.conf import settings
 from django.core.cache import cache
 
 EUROPEANA_SEARCH_URL: str = 'https://api.europeana.eu/record/v2/search.json'
@@ -32,14 +31,6 @@ OPEN_RIGHTS_FQ: str = (
     '"http://creativecommons.org/publicdomain/zero/1.0/" OR '
     '"http://creativecommons.org/licenses/by/4.0/" OR '
     '"http://creativecommons.org/licenses/by-sa/4.0/")'
-)
-
-COORD_KEY_PAIRS: tuple[tuple[str, str], ...] = (
-    ('edmPlaceLatitude', 'edmPlaceLongitude'),
-    ('latitude', 'longitude'),
-    ('lat', 'lon'),
-    ('lat', 'long'),
-    ('wgs84_pos_lat', 'wgs84_pos_long'),
 )
 
 
@@ -98,8 +89,7 @@ def _extract_proxy_date(proxy: dict[str, Any]) -> str:
 
 def _extract_proxy_fields(proxies: list[dict[str, Any]]) -> tuple[str, str, str]:
     subject, date_val, creator = '', '', ''
-    ordered = sorted(proxies, key=lambda p: bool(p.get('europeanaProxy')))
-    for proxy in ordered:
+    for proxy in sorted(proxies, key=lambda p: bool(p.get('europeanaProxy'))):
         if not subject:
             subject = _extract_lang_value(proxy.get('dcSubject')) or _extract_lang_value(
                 proxy.get('dcSubjectLangAware')
@@ -126,7 +116,7 @@ def build_search_filters(selected: dict[str, str]) -> list[str]:
         fq.append(f'COUNTRY:"{selected["country"]}"')
     if selected.get('type'):
         fq.append(f'TYPE:"{selected["type"]}"')
-    if selected.get('period') and selected['period'] in PERIOD_RANGES:
+    if selected.get('period'):
         fq.append(f'YEAR:{PERIOD_RANGES[selected["period"]]}')
     if selected.get('provider'):
         escaped = re.sub(r'([+\-!(){}\[\]^"~*?:\\/]|&&|\|\|)', r'\\\1', selected['provider'])
@@ -151,56 +141,25 @@ def parse_search_item(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _to_float(value: Any) -> float | None:
-    if isinstance(value, list):
-        value = value[0] if value else None
-    if isinstance(value, dict):
-        value = value.get('def') or value.get('@value')
-    try:
-        return float(value)
-    except (ValueError, TypeError):
-        return None
+def _build_search_params(
+    query: str, selected: dict[str, str], page: int, page_size: int
+) -> dict[str, Any]:
+    params: dict[str, Any] = {
+        'query': query, 'rows': page_size,
+        'start': (page - 1) * page_size + 1, 'profile': 'standard',
+    }
+    if fq := build_search_filters(selected):
+        params['qf'] = fq
+    return params
 
 
-def _extract_dict_coords(node: dict[str, Any]) -> tuple[float, float] | None:
-    for lat_key, lon_key in COORD_KEY_PAIRS:
-        if lat_key in node and lon_key in node:
-            lat, lon = _to_float(node[lat_key]), _to_float(node[lon_key])
-            if lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180:
-                return lat, lon
-    return None
-
-
-def find_coordinates(node: Any, depth: int = 0) -> tuple[float, float] | None:
-    if depth > 9:
-        return None
-    if isinstance(node, dict):
-        if found := _extract_dict_coords(node):
-            return found
-        children = node.values()
-    elif isinstance(node, list):
-        children = node
-    else:
-        return None
-    for value in children:
-        if found := find_coordinates(value, depth + 1):
-            return found
-    return None
-
-
-def build_map_point(item: dict[str, Any]) -> dict[str, Any] | None:
-    coords = find_coordinates(item)
-    record_id = item.get('id', '')
-    if not coords or not isinstance(record_id, str) or not record_id.startswith('/'):
-        return None
-    preview = first_text(item.get('edmPreview'))
+def _build_record_metadata(obj: dict[str, Any]) -> dict[str, str]:
+    subject, date_val, creator = _extract_proxy_fields(obj.get('proxies', []))
     return {
-        'lat': coords[0],
-        'lon': coords[1],
-        'title': first_text(item.get('title'), 'Χωρίς τίτλο')[:250],
-        'provider': first_text(item.get('dataProvider'))[:150],
-        'image': preview if preview.startswith('https://') else '',
-        'url': f'https://www.europeana.eu/item{record_id}',
+        'image': _extract_image_url(obj),
+        'subject': subject or EMPTY_META['subject'],
+        'date': date_val or _extract_timespan_date(obj) or EMPTY_META['date'],
+        'creator': creator or EMPTY_META['creator'],
     }
 
 
@@ -208,15 +167,11 @@ class EuropeanaClient:
     """Ενιαίος πελάτης επικοινωνίας με το Europeana REST API v2."""
 
     def __init__(self, api_key: str | None = None, timeout: int = 20) -> None:
-        raw_key = (api_key if api_key is not None else (os.getenv('EUROPEANA_API_KEY')  or getattr(settings, 'EUROPEANA_API_KEY', '') ) )
-        self.api_key: str = (raw_key or '').strip()
+        self.api_key: str | None = api_key if api_key is not None else os.getenv('EUROPEANA_API_KEY')
         self.timeout: int = timeout
 
-    def _has_valid_key(self) -> bool:
-        return bool(self.api_key and self.api_key != 'your_europeana_key_here')
-
     def _headers(self) -> dict[str, str]:
-        return {'X-Api-Key': self.api_key}
+        return {'X-Api-Key': self.api_key or ''}
 
     def search_raw(self, params: dict[str, Any], timeout: int | None = None) -> dict[str, Any]:
         response = requests.get(
@@ -229,24 +184,12 @@ class EuropeanaClient:
         return response.json()
 
     def search_items(
-        self,
-        query: str,
-        selected: dict[str, str],
-        page: int,
-        page_size: int = 12,
+        self, query: str, selected: dict[str, str], page: int, page_size: int = 12
     ) -> tuple[list[dict[str, Any]], int, str | None]:
-        if not self._has_valid_key():
+        if not self.api_key:
             return [], 0, 'Δεν έχει οριστεί το EUROPEANA_API_KEY στο αρχείο .env.'
-        params: dict[str, Any] = {
-            'query': query,
-            'rows': page_size,
-            'start': (page - 1) * page_size + 1,
-            'profile': 'standard',
-        }
-        if fq := build_search_filters(selected):
-            params['qf'] = fq
         try:
-            data = self.search_raw(params)
+            data = self.search_raw(_build_search_params(query, selected, page, page_size))
             items = [parse_search_item(it) for it in data.get('items', [])]
             return items, int(data.get('totalResults') or 0), None
         except requests.Timeout:
@@ -256,21 +199,8 @@ class EuropeanaClient:
         except (ValueError, TypeError):
             return [], 0, 'Η υπηρεσία επέστρεψε μη έγκυρα δεδομένα.'
 
-    def fetch_map_points(
-        self, query: str, rows: int = 36
-    ) -> tuple[list[dict[str, Any]], int, str | None]:
-        if not self._has_valid_key():
-            return [], 0, 'Δεν έχει οριστεί EUROPEANA_API_KEY στο .env.'
-        try:
-            data = self.search_raw({'query': query, 'rows': rows, 'profile': 'rich'})
-            items = data.get('items', [])
-            points = [pt for item in items if (pt := build_map_point(item))]
-            return points, len(items), None
-        except (requests.RequestException, ValueError, TypeError):
-            return [], 0, 'Δεν ήταν δυνατή η φόρτωση δεδομένων χάρτη.'
-
     def fetch_record_object(self, record_id: str) -> dict[str, Any] | None:
-        if not self._has_valid_key():
+        if not self.api_key:
             return None
         try:
             response = requests.get(
@@ -293,12 +223,6 @@ def fetch_europeana_record_metadata(record_id: str) -> dict[str, str]:
     obj = EuropeanaClient().fetch_record_object(record_id)
     if obj is None:
         return dict(EMPTY_META)
-    subject, date_val, creator = _extract_proxy_fields(obj.get('proxies', []))
-    result = {
-        'image': _extract_image_url(obj),
-        'subject': subject or EMPTY_META['subject'],
-        'date': date_val or _extract_timespan_date(obj) or EMPTY_META['date'],
-        'creator': creator or EMPTY_META['creator'],
-    }
+    result = _build_record_metadata(obj)
     cache.set(cache_key, result, METADATA_CACHE_TTL)
     return result

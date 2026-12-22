@@ -1,45 +1,31 @@
-<!-- Το template κληρονομεί το βασικό layout της σελίδας λογαριασμού. -->
 {% extends 'explore/base_account.html' %}
-
-<!-- Ο τίτλος εμφανίζεται στη γραμμή του προγράμματος περιήγησης/καρτέλα. -->
+{% load static %}
 {% block title %}Σύνδεση · MNEMIA{% endblock %}
 
 {% block content %}
 <section class="account-card">
-    <!-- Μικρή επικεφαλίδα για τον χαιρετισμό και τον τίτλο της φόρμας. -->
-    <span class="account-kicker">ΚΑΛΩΣ ΗΡΘΕΣ ΞΑΝΑ</span>
-    <h1>Σύνδεση στο <em>MNEMIA.</em></h1>
-    <p>Συνδέσου για να ανακαλύψεις τα αγαπημένα σου εκθέματα.</p>
+  <span class="account-kicker">ΚΑΛΩΣ ΗΡΘΕΣ ΞΑΝΑ</span>
+  <h1>Σύνδεση στο <em>MNEMIA.</em></h1>
+  <p>Συνδέσου για να ανακαλύψεις τα αγαπημένα σου εκθέματα.</p>
 
-    <!-- Η POST φόρμα στέλνει τα στοιχεία σύνδεσης στο Django view. -->
-    <form method="post">
-        <!-- Προστατεύει από επιθέσεις CSRF. -->
-        {% csrf_token %}
+  <div id="login-status" class="api-status-msg err" role="alert" hidden></div>
 
-        <!-- Εμφανίζει σφάλματα που δεν σχετίζονται με κάποιο συγκεκριμένο πεδίο. -->
-        {% if form.non_field_errors %}
-            <div class="alert">{{ form.non_field_errors }}</div>
-        {% endif %}
+  <form id="login-form" novalidate>
+    <div class="field">
+      <label for="id_username">Όνομα χρήστη</label>
+      <input type="text" id="id_username" name="username" maxlength="150" autocomplete="username" required>
+    </div>
+    <div class="field">
+      <label for="id_password">Κωδικός</label>
+      <input type="password" id="id_password" name="password" autocomplete="current-password" required>
+    </div>
+    <button class="account-button" id="login-submit" type="submit">Σύνδεση</button>
+  </form>
 
-        <!-- Δημιουργεί αυτόματα ετικέτα, πεδίο εισαγωγής και σφάλματα για κάθε field. -->
-        {% for field in form %}
-            <div class="field">
-                {{ field.label_tag }}
-                {{ field }}
-                {{ field.errors }}
-            </div>
-        {% endfor %}
-
-        <!-- Αποθηκεύει τη διεύθυνση επιστροφής μετά την επιτυχημένη σύνδεση. -->
-        <input type="hidden" name="next" value="{{ next }}">
-
-        <button class="account-button" type="submit">Σύνδεση</button>
-    </form>
-
-    <!-- Σύνδεσμος προς τη σελίδα δημιουργίας νέου λογαριασμού. -->
-    <p>
-        Δεν έχεις λογαριασμό;
-        <a href="{% url 'register' %}">Κάνε εγγραφή</a>
-    </p>
+  <p>
+    Δεν έχεις λογαριασμό;
+    <a href="{% url 'register' %}">Κάνε εγγραφή</a>
+  </p>
 </section>
+<script src="{% static 'explore/login.js' %}" defer></script>
 {% endblock %}

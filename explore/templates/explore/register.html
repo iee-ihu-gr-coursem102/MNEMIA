@@ -1,52 +1,46 @@
 {% extends 'explore/base_account.html' %}
+{% load static %}
 {% block title %}Εγγραφή · MNEMIA{% endblock %}
 
 {% block content %}
-<!-- Κύριο περιεχόμενο της σελίδας εγγραφής -->
 <section class="account-card">
-    <!-- Ετικέτα και τίτλος για την ενότητα δημιουργίας λογαριασμού -->
-    <span class="account-kicker">ΓΙΝΕ ΜΕΛΟΣ</span>
-    <h1>Δημιούργησε <em>λογαριασμό.</em></h1>
-    <p>Αποθήκευσε εκθέματα και δημιούργησε την προσωπική σου συλλογή.</p>
+  <span class="account-kicker">ΓΙΝΕ ΜΕΛΟΣ</span>
+  <h1>Δημιούργησε <em>λογαριασμό.</em></h1>
+  <p>Αποθήκευσε εκθέματα και δημιούργησε την προσωπική σου συλλογή.</p>
 
-    <!-- Φόρμα εγγραφής χρήστη -->
-    <form method="post">
-        <!-- Προστατεύει από επιθέσεις CSRF -->
-        {% csrf_token %}
+  <div id="register-status" class="api-status-msg err" role="alert" hidden></div>
 
-        <!-- Εμφανίζει σφάλματα που δεν σχετίζονται με κάποιο συγκεκριμένο πεδίο -->
-        {% if form.non_field_errors %}
-            <div class="alert">{{ form.non_field_errors }}</div>
-        {% endif %}
+  <form id="register-form" novalidate>
+    <div class="field">
+      <label for="id_username">Όνομα χρήστη</label>
+      <input type="text" id="id_username" name="username" maxlength="150" autocomplete="username" required>
+      <small>Υποχρεωτικό. Έως 150 χαρακτήρες.</small>
+    </div>
+    <div class="field">
+      <label for="id_email">Email</label>
+      <input type="email" id="id_email" name="email" maxlength="254" autocomplete="email" required>
+    </div>
+    <div class="field">
+      <label for="id_first_name">Όνομα (προαιρετικό)</label>
+      <input type="text" id="id_first_name" name="first_name" maxlength="150" autocomplete="given-name">
+    </div>
+    <div class="field">
+      <label for="id_password1">Κωδικός πρόσβασης</label>
+      <input type="password" id="id_password1" name="password1" autocomplete="new-password" required>
+      <small>Τουλάχιστον 8 χαρακτήρες, όχι κοινός ή μόνο αριθμητικός.</small>
+    </div>
+    <div class="field">
+      <label for="id_password2">Επιβεβαίωση κωδικού</label>
+      <input type="password" id="id_password2" name="password2" autocomplete="new-password" required>
+    </div>
 
-        <!-- Δημιουργία ενός πεδίου φόρμας για κάθε στοιχείο του Django form -->
-        {% for field in form %}
-            <div class="field">
-                {{ field.label_tag }}
-                {{ field }}
-                {% if field.help_text %}
-                    <small class="helptext">{{ field.help_text }}</small>
-                {% endif %}
-                {{ field.errors }}
-            </div>
-        {% endfor %}
+    <button class="account-button" id="register-submit" type="submit">Δημιουργία λογαριασμού</button>
+  </form>
 
-        <!-- Ενημέρωση απορρήτου και αποδοχή των όρων χρήσης -->
-        <p class="privacy-notice">
-            Με την εγγραφή σου ενημερώνεσαι για την επεξεργασία των δεδομένων σου σύμφωνα με την
-            <a href="{% url 'privacy_policy' %}" target="_blank" rel="noopener">Πολιτική Απορρήτου</a>
-            και τους
-            <a href="{% url 'terms_of_use' %}" target="_blank" rel="noopener">Όρους Χρήσης</a>.
-        </p>
-
-        <!-- Κουμπί υποβολής της φόρμας -->
-        <button class="account-button" type="submit">Δημιουργία λογαριασμού</button>
-    </form>
-
-    <!-- Σύνδεσμος για χρήστες που διαθέτουν ήδη λογαριασμό -->
-    <p>
-        Έχεις ήδη λογαριασμό;
-        <a href="{% url 'login' %}">Σύνδεση</a>
-    </p>
+  <p>
+    Έχεις ήδη λογαριασμό;
+    <a href="{% url 'login' %}">Σύνδεση</a>
+  </p>
 </section>
-{% endblock %} 
+<script src="{% static 'explore/register.js' %}" defer></script>
+{% endblock %}

@@ -1,28 +1,24 @@
 {% extends 'explore/base_account.html' %}
+{% load static %}
 {% block title %}{{ heading }} · MNEMIA{% endblock %}
+
 {% block content %}
-{# Ενότητα επεξεργασίας για φόρμες προφίλ ή λογαριασμού. #}
-<section class="account-card">
-  {# Ο τίτλος καθορίζεται δυναμικά ανάλογα με τη φόρμα που εμφανίζεται. #}
-  <h1>{{ heading }}</h1>
+<div class="shell account-main">
+  <div
+    id="editor-root"
+    class="editor-with-favorites"
+    data-mode="{{ editor_mode }}"
+  >
+    <div id="favorites-sidebar-mount"></div>
 
-  {# POST φόρμα με προστασία CSRF και αυτόματη απόδοση των πεδίων της. #}
-  <form method="post">
-    {% csrf_token %}
-    {% for field in form %}
-      <div class="field">
-        {{ field.label_tag }}
-        {{ field }}
-        {% if field.help_text %}
-          <small>{{ field.help_text }}</small>
-        {% endif %}
-        {{ field.errors }}
-      </div>
-    {% endfor %}
-    <button class="account-button" type="submit">Αποθήκευση</button>
-  </form>
-
-  {# Επιστροφή στη σελίδα προφίλ/λογαριασμού. #}
-  <p><a href="{% url 'profile' %}">← Ο λογαριασμός μου</a></p>
-</section>
-{% endblock %} 
+    <section class="privacy-panel">
+      <h1>{{ heading }}</h1>
+      <div id="editor-status" class="api-status-msg err" role="alert" hidden></div>
+      <div id="editor-form-mount"></div>
+      <p><a id="editor-back-link" href="{% url 'profile' %}">← Ο λογαριασμός μου</a></p>
+    </section>
+  </div>
+</div>
+<script src="{% static 'explore/favorites_sidebar.js' %}" defer></script>
+<script src="{% static 'explore/editor.js' %}" defer></script>
+{% endblock %}

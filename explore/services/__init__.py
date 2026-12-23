@@ -2,16 +2,14 @@ from __future__ import annotations
 
 from .europeana import (
     EuropeanaClient,
-    build_map_point,
     fetch_europeana_record_metadata,
-    find_coordinates,
     first_text,
 )
+from .recommendations import get_recommended_exhibitions
 
-__all__ = [
+__all__: list[str] = [
     'EuropeanaClient',
-    'build_map_point',
     'fetch_europeana_record_metadata',
-    'find_coordinates',
     'first_text',
+    'get_recommended_exhibitions',
 ]

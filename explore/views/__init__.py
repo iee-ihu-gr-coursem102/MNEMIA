@@ -13,22 +13,32 @@ from .collections import (
     collection_detail,
     exhibition_list,
 )
-from .search import (
-    home,
-    search,
+from .quizzes import (
+    quiz_add_question,
+    quiz_create,
+    quiz_delete,
+    quiz_delete_question,
+    quiz_detail,
+    quiz_edit_question,
 )
+from .search import home, search
 
-__all__ = [
+__all__: list[str] = [
     'MnemiaLoginView',
     'collection_add_item',
     'collection_create',
     'collection_delete',
     'collection_detail',
     'exhibition_list',
-    'profile',
-    'register',
-    'toggle_favorite',
     'home',
+    'profile',
+    'quiz_add_question',
+    'quiz_create',
+    'quiz_delete',
+    'quiz_delete_question',
+    'quiz_detail',
+    'quiz_edit_question',
+    'register',
     'search',
+    'toggle_favorite',
 ]
-

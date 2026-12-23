@@ -4,12 +4,23 @@ from typing import Any
 
 from django.contrib.auth.models import AbstractBaseUser
 
-from explore.models import Collection, CollectionItem, Favorite
+from explore.models import Collection, CollectionItem, Favorite, Quiz, QuizQuestion
 from explore.roles import role_for
 
 
 def _iso_or_none(value: Any) -> str | None:
     return value.isoformat() if value is not None else None
+
+
+def _account_permissions(user: AbstractBaseUser) -> dict[str, bool]:
+    is_admin = bool(user.is_superuser)
+    return {
+        'can_add_favorite': is_admin or user.has_perm('explore.add_favorite'),
+        'can_add_collection': is_admin or user.has_perm('explore.add_collection'),
+        'can_create_educational': is_admin or user.has_perm('explore.create_educational'),
+        'can_publish_exhibition': is_admin or user.has_perm('explore.publish_exhibition'),
+        'can_create_quiz': is_admin or user.has_perm('explore.create_educational_quiz'),
+    }
 
 
 def serialize_account(user: AbstractBaseUser) -> dict[str, Any]:
@@ -23,12 +34,7 @@ def serialize_account(user: AbstractBaseUser) -> dict[str, Any]:
         'is_staff': bool(getattr(user, 'is_staff', False)),
         'date_joined': _iso_or_none(getattr(user, 'date_joined', None)),
         'last_login': _iso_or_none(getattr(user, 'last_login', None)),
-        'permissions': {
-            'can_add_favorite': user.is_superuser or user.has_perm('explore.add_favorite'),
-            'can_add_collection': user.is_superuser or user.has_perm('explore.add_collection'),
-            'can_create_educational': user.is_superuser or user.has_perm('explore.create_educational'),
-            'can_publish_exhibition': user.is_superuser or user.has_perm('explore.publish_exhibition'),
-        },
+        'permissions': _account_permissions(user),
     }
 
 
@@ -99,3 +105,47 @@ def serialize_collection_detail(
         payload['recommended_exhibitions'] = recommended
         payload['is_personalized'] = bool(is_personalized)
     return payload
+
+
+def serialize_question(
+    question: QuizQuestion, include_answer: bool = False
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        'id': question.pk,
+        'prompt': question.prompt,
+        'options': {'a': question.option_a, 'b': question.option_b, 'c': question.option_c},
+        'record_id': question.record_id,
+        'image': question.image,
+    }
+    if include_answer:
+        payload['correct_answer'] = question.correct_answer
+    return payload
+
+
+def serialize_quiz_summary(quiz: Quiz, detail_url: str) -> dict[str, Any]:
+    return {
+        'id': quiz.pk,
+        'title': quiz.title,
+        'description': quiz.description,
+        'is_public': quiz.is_public,
+        'owner': quiz.owner.username,
+        'questions_count': getattr(quiz, 'questions_count', quiz.questions.count()),
+        'created_at': quiz.created_at.isoformat(),
+        'url': detail_url,
+    }
+
+
+def serialize_quiz_detail(quiz: Quiz, include_answer: bool = False) -> dict[str, Any]:
+    questions = [
+        serialize_question(q, include_answer=include_answer) for q in quiz.questions.all()
+    ]
+    return {
+        'id': quiz.pk,
+        'title': quiz.title,
+        'description': quiz.description,
+        'is_public': quiz.is_public,
+        'owner': quiz.owner.username,
+        'created_at': quiz.created_at.isoformat(),
+        'questions_count': len(questions),
+        'questions': questions,
+    }

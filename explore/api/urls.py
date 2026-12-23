@@ -13,6 +13,10 @@ from .views import (
     FavoriteListApiView,
     LoginApiView,
     LogoutApiView,
+    QuizDetailApiView,
+    QuizListApiView,
+    QuizQuestionDetailApiView,
+    QuizQuestionListApiView,
     RegisterApiView,
     SearchApiView,
 )
@@ -37,5 +41,17 @@ urlpatterns: list[URLPattern] = [
         name='api_collection_item_detail',
     ),
     path('exhibitions/', ExhibitionListApiView.as_view(), name='api_exhibition_list'),
+    path('quizzes/', QuizListApiView.as_view(), name='api_quiz_list'),
+    path('quizzes/<int:pk>/', QuizDetailApiView.as_view(), name='api_quiz_detail'),
+    path(
+        'quizzes/<int:pk>/questions/',
+        QuizQuestionListApiView.as_view(),
+        name='api_quiz_question_list',
+    ),
+    path(
+        'quizzes/<int:pk>/questions/<int:question_pk>/',
+        QuizQuestionDetailApiView.as_view(),
+        name='api_quiz_question_detail',
+    ),
     path('search/', SearchApiView.as_view(), name='api_search'),
 ]

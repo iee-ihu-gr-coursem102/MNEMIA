@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.http import HttpRequest, JsonResponse
 
-from explore.models import Collection, Favorite
+from explore.models import Collection, Favorite, Quiz
 
 from .base import BaseJsonApiView
 from .serializers import serialize_account
@@ -19,6 +19,7 @@ def _account_counts(user: AbstractBaseUser) -> dict[str, int]:
     return {
         'favorites': Favorite.objects.filter(user=user).count(),
         'collections': Collection.objects.filter(owner=user).count(),
+        'quizzes': Quiz.objects.filter(owner=user).count(),
     }
 
 
@@ -36,7 +37,7 @@ def _validate_profile_update(data: dict[str, Any], user_pk: int) -> tuple[str, s
 
 
 class AccountApiView(BaseJsonApiView):
-    """Ανάκτηση και πλήρης ενημέρωση προφίλ αυθεντικοποιημένου χρήστη (Sprint 2)."""
+    """Ανάκτηση και πλήρης ενημέρωση προφίλ αυθεντικοποιημένου χρήστη."""
 
     http_method_names: list[str] = ['get', 'put', 'head', 'options']
 

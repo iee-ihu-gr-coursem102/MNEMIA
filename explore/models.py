@@ -69,6 +69,38 @@ class CollectionItem(models.Model):
         return f'{self.collection.title}: {self.title}'
 
 
+class Quiz(models.Model):
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='mnemia_quizzes'
+    )
+    title = models.CharField(max_length=180)
+    description = models.TextField(blank=True)
+    is_public = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        permissions = [('create_educational_quiz', 'Can create educational quizzes')]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class QuizQuestion(models.Model):
+    ANSWER_CHOICES: list[tuple[str, str]] = [('a', 'A'), ('b', 'B'), ('c', 'C')]
+    quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name='questions')
+    prompt = models.CharField(max_length=500)
+    option_a = models.CharField(max_length=300)
+    option_b = models.CharField(max_length=300)
+    option_c = models.CharField(max_length=300)
+    correct_answer = models.CharField(max_length=1, choices=ANSWER_CHOICES)
+    record_id = models.CharField(max_length=512, blank=True, default='')
+    image = models.URLField(max_length=2000, blank=True, default='')
+
+    def __str__(self) -> str:
+        return f'{self.quiz.title}: {self.prompt[:50]}'
+
+
 class AuthToken(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='auth_tokens'

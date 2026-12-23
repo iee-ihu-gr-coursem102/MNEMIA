@@ -16,6 +16,10 @@ MEMBER_PERMS: tuple[tuple[str, str], ...] = (
 
 EDUCATOR_EXTRA_PERMS: tuple[tuple[str, str], ...] = (
     ('collection', 'create_educational'),
+    ('quiz', 'add_quiz'), ('quiz', 'change_quiz'), ('quiz', 'delete_quiz'),
+    ('quiz', 'view_quiz'), ('quiz', 'create_educational_quiz'),
+    ('quizquestion', 'add_quizquestion'), ('quizquestion', 'change_quizquestion'),
+    ('quizquestion', 'delete_quizquestion'), ('quizquestion', 'view_quizquestion'),
 )
 
 
@@ -35,7 +39,7 @@ def _build_role_permissions(
 
 
 def configure_roles() -> None:
-    """Ρυθμίζει τα δικαιώματα του Sprint 2 ανά ρόλο με ιδιοδύναμο τρόπο."""
+    """Ρυθμίζει τα δικαιώματα ανά ρόλο με ιδιοδύναμο τρόπο (συμπεριλ. κουίζ #25)."""
     app_permissions = Permission.objects.filter(content_type__app_label='explore')
     for name, perms in _build_role_permissions(app_permissions).items():
         group, _ = Group.objects.get_or_create(name=name)

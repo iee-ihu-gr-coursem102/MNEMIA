@@ -11,6 +11,12 @@ from .collection_views import (
     ExhibitionListApiView,
 )
 from .favorite_views import FavoriteDetailApiView, FavoriteListApiView
+from .quiz_views import (
+    QuizDetailApiView,
+    QuizListApiView,
+    QuizQuestionDetailApiView,
+    QuizQuestionListApiView,
+)
 from .search_views import SearchApiView
 
 __all__: list[str] = [
@@ -25,6 +31,10 @@ __all__: list[str] = [
     'FavoriteListApiView',
     'LoginApiView',
     'LogoutApiView',
+    'QuizDetailApiView',
+    'QuizListApiView',
+    'QuizQuestionDetailApiView',
+    'QuizQuestionListApiView',
     'RegisterApiView',
     'SearchApiView',
 ]

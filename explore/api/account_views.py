@@ -48,18 +48,26 @@ def _account_counts(user: AbstractBaseUser) -> dict[str, int]:
     }
 
 
+def _serialize_assigned_quiz(request: HttpRequest, item: QuizAssignment) -> dict[str, Any]:
+    detail_url = request.build_absolute_uri(reverse('api_quiz_detail', args=[item.quiz_id]))
+    payload = serialize_quiz_summary(item.quiz, detail_url, include_private=False)
+    payload['quiz_id'] = item.quiz_id
+    payload['assigned_at'] = item.assigned_at.isoformat()
+    return payload
+
+
 def _assigned_quiz_summaries(request: HttpRequest) -> list[dict[str, Any]]:
     qs = (
-        Quiz.objects.filter(assignments__user=request.user)
-        .select_related('owner')
-        .annotate(questions_count=Count('questions', distinct=True))
-        .order_by('-created_at', 'id')
-        .distinct()[:50]
+        QuizAssignment.objects.filter(user=request.user)
+        .select_related('quiz', 'quiz__owner')
+        .annotate(q_count=Count('quiz__questions', distinct=True))
+        .order_by('-assigned_at', 'id')
     )
-    return [
-        serialize_quiz_summary(q, request.build_absolute_uri(reverse('api_quiz_detail', args=[q.pk])))
-        for q in qs
-    ]
+    rows: list[dict[str, Any]] = []
+    for item in qs:
+        setattr(item.quiz, 'questions_count', int(item.q_count))
+        rows.append(_serialize_assigned_quiz(request, item))
+    return rows
 
 
 def _validate_profile_update(data: dict[str, Any], user_pk: int) -> tuple[str, str, str]:
@@ -111,6 +119,14 @@ def _create_role_application(request: HttpRequest) -> RoleApplication:
     application.user = request.user
     application.save()
     return application
+
+
+def _safe_delete_document(doc_storage: Any, doc_name: str) -> None:
+    if doc_storage and doc_name:
+        try:
+            doc_storage.delete(doc_name)
+        except OSError:
+            return
 
 
 class AccountApiView(BaseJsonApiView):
@@ -178,6 +194,5 @@ class RoleApplicationDetailApiView(BaseJsonApiView):
             raise ApiError('Μόνο εκκρεμείς αιτήσεις μπορούν να ανακληθούν.', 409)
         doc_storage, doc_name = (app.document.storage, app.document.name) if app.document else (None, '')
         app.delete()
-        if doc_storage and doc_name:
-            doc_storage.delete(doc_name)
+        _safe_delete_document(doc_storage, doc_name)
         return HttpResponse(status=204)

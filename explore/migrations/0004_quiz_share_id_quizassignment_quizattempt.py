@@ -8,7 +8,7 @@ from django.conf import settings
 from django.db import migrations, models
 
 
-def populate_share_ids(apps: Any, schema_editor: Any) -> None:
+def populate_share_ids(apps: Any, _schema_editor: Any) -> None:
     Quiz = apps.get_model('explore', 'Quiz')
     for quiz in Quiz.objects.filter(share_id__isnull=True):
         quiz.share_id = uuid.uuid4()
@@ -32,6 +32,13 @@ class Migration(migrations.Migration):
             model_name='quiz',
             name='share_id',
             field=models.UUIDField(default=uuid.uuid4, editable=False, unique=True),
+        ),
+        migrations.AlterModelOptions(
+            name='quiz',
+            options={
+                'ordering': ['-created_at'],
+                'permissions': [('create_educational_quiz', 'Can create educational quizzes')],
+            },
         ),
         migrations.CreateModel(
             name='QuizAssignment',

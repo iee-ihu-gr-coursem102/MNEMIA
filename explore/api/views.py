@@ -16,10 +16,16 @@ from .collection_views import (
 )
 from .favorite_views import FavoriteDetailApiView, FavoriteListApiView
 from .quiz_views import (
+    QuizAssignmentDetailApiView,
+    QuizAssignmentListApiView,
+    QuizAttemptListApiView,
     QuizDetailApiView,
     QuizListApiView,
     QuizQuestionDetailApiView,
+    QuizQuestionGenerateApiView,
     QuizQuestionListApiView,
+    QuizShareApiView,
+    QuizShareRegenerateApiView,
 )
 from .search_views import SearchApiView
 
@@ -35,10 +41,16 @@ __all__: list[str] = [
     'FavoriteListApiView',
     'LoginApiView',
     'LogoutApiView',
+    'QuizAssignmentDetailApiView',
+    'QuizAssignmentListApiView',
+    'QuizAttemptListApiView',
     'QuizDetailApiView',
     'QuizListApiView',
     'QuizQuestionDetailApiView',
+    'QuizQuestionGenerateApiView',
     'QuizQuestionListApiView',
+    'QuizShareApiView',
+    'QuizShareRegenerateApiView',
     'RegisterApiView',
     'RoleApplicationDetailApiView',
     'RoleApplicationListApiView',

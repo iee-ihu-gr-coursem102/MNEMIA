@@ -71,6 +71,16 @@ class QuizQuestionForm(forms.ModelForm):
         return record_id
 
 
+class QuizAssignUserForm(forms.Form):
+    username = forms.CharField(label='Username χρήστη', max_length=150)
+
+    def clean_username(self) -> str:
+        username = self.cleaned_data['username'].strip()
+        if not User.objects.filter(username=username).exists():
+            raise forms.ValidationError('Δεν βρέθηκε χρήστης με αυτό το username.')
+        return username
+
+
 class RoleApplicationForm(forms.ModelForm):
     class Meta:
         model = RoleApplication

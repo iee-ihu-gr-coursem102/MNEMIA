@@ -45,3 +45,19 @@ def quiz_edit_question(request: HttpRequest, pk: int, question_pk: int) -> HttpR
 
 def quiz_delete_question(request: HttpRequest, pk: int, question_pk: int) -> HttpResponse:
     return _deprecated_api_response(f'/api/v1/quizzes/{pk}/questions/{question_pk}/')
+
+
+def quiz_generate_questions(request: HttpRequest, pk: int) -> HttpResponse:
+    return _deprecated_api_response(f'/api/v1/quizzes/{pk}/questions/generate/')
+
+
+def quiz_assign_user(request: HttpRequest, pk: int) -> HttpResponse:
+    return _deprecated_api_response(f'/api/v1/quizzes/{pk}/assignments/')
+
+
+def quiz_submit(request: HttpRequest, pk: int) -> HttpResponse:
+    return _deprecated_api_response(f'/api/v1/quizzes/{pk}/attempts/')
+
+
+def quiz_regenerate_share_id(request: HttpRequest, pk: int) -> HttpResponse:
+    return _deprecated_api_response(f'/api/v1/quizzes/{pk}/share/')

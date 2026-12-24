@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import uuid
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -78,6 +80,7 @@ class Quiz(models.Model):
     title = models.CharField(max_length=180)
     description = models.TextField(blank=True)
     is_public = models.BooleanField(default=False)
+    share_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -101,6 +104,39 @@ class QuizQuestion(models.Model):
 
     def __str__(self) -> str:
         return f'{self.quiz.title}: {self.prompt[:50]}'
+
+
+class QuizAssignment(models.Model):
+    quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name='assignments')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='assigned_quizzes'
+    )
+    assigned_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-assigned_at']
+        constraints = [
+            models.UniqueConstraint(fields=['quiz', 'user'], name='unique_quiz_assignment')
+        ]
+
+    def __str__(self) -> str:
+        return f'{self.user.username} -> {self.quiz.title}'
+
+
+class QuizAttempt(models.Model):
+    quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name='attempts')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='quiz_attempts'
+    )
+    score = models.PositiveIntegerField()
+    total_questions = models.PositiveIntegerField()
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-submitted_at']
+
+    def __str__(self) -> str:
+        return f'{self.user.username} - {self.quiz.title}: {self.score}/{self.total_questions}'
 
 
 class RoleApplication(models.Model):

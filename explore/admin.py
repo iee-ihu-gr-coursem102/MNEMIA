@@ -12,7 +12,16 @@ from django.urls import URLPattern, path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
-from .models import Collection, CollectionItem, Favorite, Quiz, QuizQuestion, RoleApplication
+from .models import (
+    Collection,
+    CollectionItem,
+    Favorite,
+    Quiz,
+    QuizAssignment,
+    QuizAttempt,
+    QuizQuestion,
+    RoleApplication,
+)
 
 
 @admin.register(Favorite)
@@ -40,10 +49,23 @@ class QuizQuestionInline(admin.TabularInline):
 
 @admin.register(Quiz)
 class QuizAdmin(admin.ModelAdmin):
-    list_display = ('title', 'owner', 'is_public', 'created_at')
+    list_display = ('title', 'owner', 'is_public', 'share_id', 'created_at')
     list_filter = ('is_public',)
     search_fields = ('title', 'owner__username')
+    readonly_fields = ('share_id',)
     inlines = [QuizQuestionInline]
+
+
+@admin.register(QuizAssignment)
+class QuizAssignmentAdmin(admin.ModelAdmin):
+    list_display = ('quiz', 'user', 'assigned_at')
+    search_fields = ('quiz__title', 'user__username')
+
+
+@admin.register(QuizAttempt)
+class QuizAttemptAdmin(admin.ModelAdmin):
+    list_display = ('quiz', 'user', 'score', 'total_questions', 'submitted_at')
+    search_fields = ('quiz__title', 'user__username')
 
 
 @admin.register(RoleApplication)

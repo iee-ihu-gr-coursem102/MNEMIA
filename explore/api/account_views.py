@@ -5,15 +5,19 @@ from typing import Any
 from django.contrib.auth.models import AbstractBaseUser, User
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db.models import QuerySet
+from django.db.models import Count, QuerySet
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.urls import reverse
 
 from explore.forms import RoleApplicationForm
-from explore.models import Collection, Favorite, Quiz, RoleApplication
+from explore.models import Collection, Favorite, Quiz, QuizAssignment, RoleApplication
 
 from .base import BaseJsonApiView
-from .serializers import serialize_account, serialize_role_application
+from .serializers import (
+    serialize_account,
+    serialize_quiz_summary,
+    serialize_role_application,
+)
 from .utils import (
     ApiError,
     api_json_response,
@@ -39,8 +43,31 @@ def _account_counts(user: AbstractBaseUser) -> dict[str, int]:
         'favorites': Favorite.objects.filter(user=user).count(),
         'collections': Collection.objects.filter(owner=user).count(),
         'quizzes': Quiz.objects.filter(owner=user).count(),
+        'assigned_quizzes': QuizAssignment.objects.filter(user=user).count(),
         'role_applications': RoleApplication.objects.filter(user=user).count(),
     }
+
+
+def _serialize_assigned_quiz(request: HttpRequest, item: QuizAssignment) -> dict[str, Any]:
+    detail_url = request.build_absolute_uri(reverse('api_quiz_detail', args=[item.quiz_id]))
+    payload = serialize_quiz_summary(item.quiz, detail_url, include_private=False)
+    payload['quiz_id'] = item.quiz_id
+    payload['assigned_at'] = item.assigned_at.isoformat()
+    return payload
+
+
+def _assigned_quiz_summaries(request: HttpRequest) -> list[dict[str, Any]]:
+    qs = (
+        QuizAssignment.objects.filter(user=request.user)
+        .select_related('quiz', 'quiz__owner')
+        .annotate(q_count=Count('quiz__questions', distinct=True))
+        .order_by('-assigned_at', 'id')
+    )
+    rows: list[dict[str, Any]] = []
+    for item in qs:
+        setattr(item.quiz, 'questions_count', int(item.q_count))
+        rows.append(_serialize_assigned_quiz(request, item))
+    return rows
 
 
 def _validate_profile_update(data: dict[str, Any], user_pk: int) -> tuple[str, str, str]:
@@ -94,6 +121,14 @@ def _create_role_application(request: HttpRequest) -> RoleApplication:
     return application
 
 
+def _safe_delete_document(doc_storage: Any, doc_name: str) -> None:
+    if doc_storage and doc_name:
+        try:
+            doc_storage.delete(doc_name)
+        except OSError:
+            return
+
+
 class AccountApiView(BaseJsonApiView):
     """Ανάκτηση και πλήρης ενημέρωση προφίλ αυθεντικοποιημένου χρήστη."""
 
@@ -103,6 +138,7 @@ class AccountApiView(BaseJsonApiView):
         payload = {
             'user': serialize_account(request.user),
             'counts': _account_counts(request.user),
+            'assigned_quizzes': _assigned_quiz_summaries(request),
         }
         return api_json_response(payload)
 
@@ -158,6 +194,5 @@ class RoleApplicationDetailApiView(BaseJsonApiView):
             raise ApiError('Μόνο εκκρεμείς αιτήσεις μπορούν να ανακληθούν.', 409)
         doc_storage, doc_name = (app.document.storage, app.document.name) if app.document else (None, '')
         app.delete()
-        if doc_storage and doc_name:
-            doc_storage.delete(doc_name)
+        _safe_delete_document(doc_storage, doc_name)
         return HttpResponse(status=204)

@@ -9,6 +9,8 @@ from explore.models import (
     CollectionItem,
     Favorite,
     Quiz,
+    QuizAssignment,
+    QuizAttempt,
     QuizQuestion,
     RoleApplication,
 )
@@ -130,45 +132,66 @@ def serialize_collection_detail(
     return payload
 
 
-def serialize_question(
-    question: QuizQuestion, include_answer: bool = False
-) -> dict[str, Any]:
+def serialize_question(question: QuizQuestion, include_answer: bool = False) -> dict[str, Any]:
+    opts = {'a': question.option_a, 'b': question.option_b, 'c': question.option_c}
     payload: dict[str, Any] = {
-        'id': question.pk,
-        'prompt': question.prompt,
-        'options': {'a': question.option_a, 'b': question.option_b, 'c': question.option_c},
-        'record_id': question.record_id,
-        'image': question.image,
+        'id': question.pk, 'prompt': question.prompt, 'options': opts,
+        'record_id': question.record_id, 'image': question.image,
     }
     if include_answer:
         payload['correct_answer'] = question.correct_answer
     return payload
 
 
-def serialize_quiz_summary(quiz: Quiz, detail_url: str) -> dict[str, Any]:
+def _quiz_base_payload(quiz: Quiz, questions_count: int) -> dict[str, Any]:
     return {
         'id': quiz.pk,
         'title': quiz.title,
         'description': quiz.description,
         'is_public': quiz.is_public,
         'owner': quiz.owner.username,
-        'questions_count': getattr(quiz, 'questions_count', quiz.questions.count()),
+        'questions_count': questions_count,
         'created_at': quiz.created_at.isoformat(),
-        'url': detail_url,
     }
 
 
-def serialize_quiz_detail(quiz: Quiz, include_answer: bool = False) -> dict[str, Any]:
-    questions = [
-        serialize_question(q, include_answer=include_answer) for q in quiz.questions.all()
-    ]
+def serialize_quiz_summary(
+    quiz: Quiz, detail_url: str, include_private: bool = False
+) -> dict[str, Any]:
+    raw_count = getattr(quiz, 'questions_count', None)
+    count = raw_count if isinstance(raw_count, int) else quiz.questions.count()
+    payload = _quiz_base_payload(quiz, count)
+    payload['url'] = detail_url
+    if include_private:
+        payload['share_id'] = str(quiz.share_id)
+    return payload
+
+
+def serialize_quiz_detail(
+    quiz: Quiz, include_answer: bool = False, include_private: bool = False
+) -> dict[str, Any]:
+    questions = [serialize_question(q, include_answer=include_answer) for q in quiz.questions.all()]
+    payload = _quiz_base_payload(quiz, len(questions))
+    payload['questions'] = questions
+    if include_private:
+        payload['share_id'] = str(quiz.share_id)
+    return payload
+
+
+def serialize_assignment(assignment: QuizAssignment) -> dict[str, Any]:
     return {
-        'id': quiz.pk,
-        'title': quiz.title,
-        'description': quiz.description,
-        'is_public': quiz.is_public,
-        'owner': quiz.owner.username,
-        'created_at': quiz.created_at.isoformat(),
-        'questions_count': len(questions),
-        'questions': questions,
+        'id': assignment.pk,
+        'user_id': assignment.user_id,
+        'username': assignment.user.username,
+        'assigned_at': assignment.assigned_at.isoformat(),
+    }
+
+
+def serialize_attempt(attempt: QuizAttempt) -> dict[str, Any]:
+    return {
+        'id': attempt.pk,
+        'username': attempt.user.username,
+        'score': attempt.score,
+        'total_questions': attempt.total_questions,
+        'submitted_at': attempt.submitted_at.isoformat(),
     }

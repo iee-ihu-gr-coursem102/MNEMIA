@@ -9,6 +9,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path('', views.home, name='home'),
     path('search/', views.search, name='search'),
     path('api/v1/', include('explore.api.urls')),
+    path('account/role-application/', views.role_application_create, name='role_application'),
     path('collections/new/', views.collection_create, name='collection_create'),
     path('collections/<int:pk>/', views.collection_detail, name='collection_detail'),
     path('collections/<int:pk>/add/', views.collection_add_item, name='collection_add_item'),

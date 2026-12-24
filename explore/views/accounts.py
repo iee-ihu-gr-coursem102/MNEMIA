@@ -37,3 +37,9 @@ def profile(request: HttpRequest) -> HttpResponse:
 
 def toggle_favorite(request: HttpRequest) -> HttpResponse:
     return _deprecated_api_response('/api/v1/favorites/')
+
+
+def role_application_create(request: HttpRequest) -> HttpResponse:
+    if request.method == 'POST':
+        return _deprecated_api_response('/api/v1/role-applications/')
+    return render(request, 'explore/role_application.html')

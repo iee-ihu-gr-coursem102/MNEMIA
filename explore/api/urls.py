@@ -18,6 +18,8 @@ from .views import (
     QuizQuestionDetailApiView,
     QuizQuestionListApiView,
     RegisterApiView,
+    RoleApplicationDetailApiView,
+    RoleApplicationListApiView,
     SearchApiView,
 )
 
@@ -26,6 +28,12 @@ urlpatterns: list[URLPattern] = [
     path('auth/login/', LoginApiView.as_view(), name='api_auth_login'),
     path('auth/logout/', LogoutApiView.as_view(), name='api_auth_logout'),
     path('account/', AccountApiView.as_view(), name='api_account'),
+    path('role-applications/', RoleApplicationListApiView.as_view(), name='api_role_application_list'),
+    path(
+        'role-applications/<int:pk>/',
+        RoleApplicationDetailApiView.as_view(),
+        name='api_role_application_detail',
+    ),
     path('favorites/', FavoriteListApiView.as_view(), name='api_favorite_list'),
     path('favorites/<int:pk>/', FavoriteDetailApiView.as_view(), name='api_favorite_detail'),
     path('collections/', CollectionListApiView.as_view(), name='api_collection_list'),

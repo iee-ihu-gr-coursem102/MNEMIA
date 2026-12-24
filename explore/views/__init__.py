@@ -4,6 +4,7 @@ from .accounts import (
     MnemiaLoginView,
     profile,
     register,
+    role_application_create,
     toggle_favorite,
 )
 from .collections import (
@@ -39,6 +40,7 @@ __all__: list[str] = [
     'quiz_detail',
     'quiz_edit_question',
     'register',
+    'role_application_create',
     'search',
     'toggle_favorite',
 ]

@@ -4,7 +4,14 @@ from typing import Any
 
 from django.contrib.auth.models import AbstractBaseUser
 
-from explore.models import Collection, CollectionItem, Favorite, Quiz, QuizQuestion
+from explore.models import (
+    Collection,
+    CollectionItem,
+    Favorite,
+    Quiz,
+    QuizQuestion,
+    RoleApplication,
+)
 from explore.roles import role_for
 
 
@@ -35,6 +42,22 @@ def serialize_account(user: AbstractBaseUser) -> dict[str, Any]:
         'date_joined': _iso_or_none(getattr(user, 'date_joined', None)),
         'last_login': _iso_or_none(getattr(user, 'last_login', None)),
         'permissions': _account_permissions(user),
+    }
+
+
+def serialize_role_application(app: RoleApplication) -> dict[str, Any]:
+    return {
+        'id': app.pk,
+        'requested_role': app.requested_role,
+        'full_name': app.full_name,
+        'organization': app.organization,
+        'explanation': app.explanation,
+        'status': app.status,
+        'status_label': app.get_status_display(),
+        'review_note': app.review_note,
+        'has_document': bool(app.document),
+        'created_at': app.created_at.isoformat(),
+        'reviewed_at': _iso_or_none(app.reviewed_at),
     }
 
 

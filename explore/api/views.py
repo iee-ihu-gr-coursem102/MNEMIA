@@ -1,6 +1,10 @@
 from __future__ import annotations
 
-from .account_views import AccountApiView
+from .account_views import (
+    AccountApiView,
+    RoleApplicationDetailApiView,
+    RoleApplicationListApiView,
+)
 from .auth_views import LoginApiView, LogoutApiView, RegisterApiView
 from .base import BaseJsonApiView
 from .collection_views import (
@@ -36,5 +40,7 @@ __all__: list[str] = [
     'QuizQuestionDetailApiView',
     'QuizQuestionListApiView',
     'RegisterApiView',
+    'RoleApplicationDetailApiView',
+    'RoleApplicationListApiView',
     'SearchApiView',
 ]

@@ -1,0 +1,48 @@
+{% extends 'explore/base_account.html' %}
+{% load static %}
+{% block title %}Αίτηση αναβάθμισης ρόλου · MNEMIA{% endblock %}
+
+{% block content %}
+<section class="account-card">
+  <span class="account-kicker">ΑΝΑΒΑΘΜΙΣΗ ΡΟΛΟΥ</span>
+  <h1>Αίτηση <em>Educator / Curator.</em></h1>
+  <p>Υπόβαλε αίτηση με βεβαίωση ιδιότητας (PDF, JPG ή PNG, έως 5 MB). Το έγγραφο αποθηκεύεται εκτός δημόσιου φακέλου και διαγράφεται μετά την αξιολόγηση.</p>
+
+  <div id="role-app-status" class="api-status-msg err" role="alert" hidden></div>
+
+  <form id="role-app-form" enctype="multipart/form-data" novalidate>
+    <div class="field">
+      <label for="id_requested_role">Επιθυμητός ρόλος</label>
+      <select id="id_requested_role" name="requested_role" required>
+        <option value="Educator">Educator</option>
+        <option value="Curator">Curator</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="id_full_name">Ονοματεπώνυμο</label>
+      <input type="text" id="id_full_name" name="full_name" maxlength="180" required>
+    </div>
+    <div class="field">
+      <label for="id_organization">Φορέας / οργανισμός (προαιρετικό)</label>
+      <input type="text" id="id_organization" name="organization" maxlength="200">
+    </div>
+    <div class="field">
+      <label for="id_explanation">Αιτιολόγηση αίτησης</label>
+      <textarea id="id_explanation" name="explanation" rows="5" maxlength="2000" required></textarea>
+    </div>
+    <div class="field">
+      <label for="id_document">Βεβαίωση ιδιότητας (PDF, JPG, PNG · έως 5 MB)</label>
+      <input type="file" id="id_document" name="document" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+    </div>
+    <button class="account-button" id="role-app-submit" type="submit">Υποβολή αίτησης</button>
+  </form>
+
+  <section id="role-app-list-section">
+    <h2>Οι αιτήσεις μου</h2>
+    <div id="role-app-list"></div>
+  </section>
+
+  <p><a href="{% url 'profile' %}">← Ο λογαριασμός μου</a></p>
+</section>
+<script src="{% static 'explore/role_application.js' %}" defer></script>
+{% endblock %}

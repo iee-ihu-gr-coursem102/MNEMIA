@@ -29,6 +29,14 @@ def _can_connect_postgres(db_url: str, timeout: int) -> bool:
         return False
 
 
+def _parse_postgres_config(db_url: str, timeout: int) -> dict[str, Any]:
+    cfg = dj_database_url.parse(
+        db_url, conn_max_age=60, conn_health_checks=True, ssl_require='sslmode=' not in db_url
+    )
+    cfg.setdefault('OPTIONS', {})['connect_timeout'] = timeout
+    return cfg
+
+
 def _build_database_config(base_dir: Path) -> dict[str, Any]:
     sqlite_default = f"sqlite:///{base_dir / 'db.sqlite3'}"
     force_sqlite = os.getenv('FORCE_SQLITE', 'False').lower() == 'true'
@@ -39,11 +47,7 @@ def _build_database_config(base_dir: Path) -> dict[str, Any]:
         return dj_database_url.parse(db_url)
     timeout = max(1, int(os.getenv('DB_CONNECT_TIMEOUT', '3')))
     if db_url.startswith(('postgres://', 'postgresql://')) and _can_connect_postgres(db_url, timeout):
-        cfg = dj_database_url.parse(
-            db_url, conn_max_age=60, conn_health_checks=True, ssl_require='sslmode=' not in db_url
-        )
-        cfg.setdefault('OPTIONS', {})['connect_timeout'] = timeout
-        return cfg
+        return _parse_postgres_config(db_url, timeout)
     warnings.warn('Aiven PostgreSQL μη διαθέσιμη. Μετάβαση σε db.sqlite3.', stacklevel=2)
     return dj_database_url.parse(sqlite_default)
 
@@ -114,6 +118,8 @@ EMAIL_BACKEND: str = 'django.core.mail.backends.console.EmailBackend'
 LOGIN_URL: str = 'login'
 LOGIN_REDIRECT_URL: str = 'profile'
 LOGOUT_REDIRECT_URL: str = 'search'
+
+PRIVATE_DOCUMENT_ROOT: Path = BASE_DIR / 'private_role_documents'
 
 ENABLE_HTTPS_SECURITY: bool = os.getenv('DJANGO_ENABLE_HTTPS', 'False').lower() == 'true'
 SECURE_SSL_REDIRECT: bool = ENABLE_HTTPS_SECURITY

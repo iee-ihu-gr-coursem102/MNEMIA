@@ -5,15 +5,19 @@ from typing import Any
 from django.contrib.auth.models import AbstractBaseUser, User
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db.models import QuerySet
+from django.db.models import Count, QuerySet
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.urls import reverse
 
 from explore.forms import RoleApplicationForm
-from explore.models import Collection, Favorite, Quiz, RoleApplication
+from explore.models import Collection, Favorite, Quiz, QuizAssignment, RoleApplication
 
 from .base import BaseJsonApiView
-from .serializers import serialize_account, serialize_role_application
+from .serializers import (
+    serialize_account,
+    serialize_quiz_summary,
+    serialize_role_application,
+)
 from .utils import (
     ApiError,
     api_json_response,
@@ -39,8 +43,23 @@ def _account_counts(user: AbstractBaseUser) -> dict[str, int]:
         'favorites': Favorite.objects.filter(user=user).count(),
         'collections': Collection.objects.filter(owner=user).count(),
         'quizzes': Quiz.objects.filter(owner=user).count(),
+        'assigned_quizzes': QuizAssignment.objects.filter(user=user).count(),
         'role_applications': RoleApplication.objects.filter(user=user).count(),
     }
+
+
+def _assigned_quiz_summaries(request: HttpRequest) -> list[dict[str, Any]]:
+    qs = (
+        Quiz.objects.filter(assignments__user=request.user)
+        .select_related('owner')
+        .annotate(questions_count=Count('questions', distinct=True))
+        .order_by('-created_at', 'id')
+        .distinct()[:50]
+    )
+    return [
+        serialize_quiz_summary(q, request.build_absolute_uri(reverse('api_quiz_detail', args=[q.pk])))
+        for q in qs
+    ]
 
 
 def _validate_profile_update(data: dict[str, Any], user_pk: int) -> tuple[str, str, str]:
@@ -103,6 +122,7 @@ class AccountApiView(BaseJsonApiView):
         payload = {
             'user': serialize_account(request.user),
             'counts': _account_counts(request.user),
+            'assigned_quizzes': _assigned_quiz_summaries(request),
         }
         return api_json_response(payload)
 

@@ -12,9 +12,8 @@ from django.urls import reverse
 
 from explore.models import Quiz, QuizAssignment, QuizAttempt, QuizQuestion
 from explore.services import (
-    EuropeanaClient,
     fetch_europeana_record_metadata,
-    generate_quiz_questions_from_europeana,
+    generate_quiz_questions_with_status,
 )
 
 from .base import BaseJsonApiView
@@ -133,6 +132,12 @@ def _serialize_quiz_row(
     return project_fields(data, fields) if fields is not None else data
 
 
+def _apply_download_headers(request: HttpRequest, response: JsonResponse, quiz_pk: int) -> None:
+    if request.GET.get('download') == '1':
+        response['Content-Disposition'] = f'attachment; filename="mnemia-quiz-{quiz_pk}.json"'
+        response['X-Content-Type-Options'] = 'nosniff'
+
+
 def _resolve_question_image(record_id: str) -> tuple[str, str | None]:
     if not record_id:
         return '', None
@@ -177,8 +182,8 @@ def _attach_quiz_meta(
         if not is_owner:
             attempts_qs = attempts_qs.filter(user=request.user)
         payload['attempts'] = [serialize_attempt(a) for a in attempts_qs]
-        payload['is_owner'] = is_owner
-        payload['is_assigned'] = is_assigned
+    payload['is_owner'] = is_owner
+    payload['is_assigned'] = is_assigned
     if is_owner:
         payload['assignments'] = [
             serialize_assignment(a) for a in quiz.assignments.select_related('user')
@@ -199,15 +204,24 @@ def _bulk_create_generated(quiz: Quiz, generated: list[dict[str, str]]) -> list[
         return QuizQuestion.objects.bulk_create(rows)
 
 
-def _score_submission(quiz: Quiz, raw_answers: Any) -> tuple[int, int]:
+def _validate_submitted_answers(questions: list[QuizQuestion], raw_answers: Any) -> dict[str, Any]:
     if not isinstance(raw_answers, dict):
         raise ApiError('Το πεδίο answers πρέπει να είναι αντικείμενο JSON.', 400)
+    valid_ids = {str(q.pk) for q in questions}
+    unknown = set(map(str, raw_answers.keys())) - valid_ids
+    if unknown:
+        raise ApiError(f'Άγνωστα αναγνωριστικά ερωτήσεων: {", ".join(sorted(unknown))}.', 400)
+    return {str(k): v for k, v in raw_answers.items()}
+
+
+def _score_submission(quiz: Quiz, raw_answers: Any) -> tuple[int, int]:
     questions = list(quiz.questions.all())
     if not questions:
         raise ApiError('Το κουίζ δεν περιέχει ερωτήσεις για υποβολή.', 400)
+    answers = _validate_submitted_answers(questions, raw_answers)
     score = 0
     for q in questions:
-        choice = raw_answers.get(str(q.pk), '')
+        choice = answers.get(str(q.pk), '')
         if not isinstance(choice, str) or (norm := choice.strip().lower()) not in ANSWER_CHOICES | {''}:
             raise ApiError('Κάθε απάντηση πρέπει να είναι a, b ή c.', 400)
         if norm == q.correct_answer:
@@ -260,8 +274,7 @@ class QuizDetailApiView(BaseJsonApiView):
         payload = serialize_quiz_detail(quiz, include_answer=is_owner, include_private=is_owner)
         _attach_quiz_meta(request, quiz, payload, is_owner, is_assigned)
         response = api_json_response(payload)
-        if request.GET.get('download') == '1':
-            response['Content-Disposition'] = f'attachment; filename="mnemia-quiz-{quiz.pk}.json"'
+        _apply_download_headers(request, response, quiz.pk)
         is_anon_pub = quiz.is_public and not request.user.is_authenticated
         response['Cache-Control'] = 'public, max-age=60' if is_anon_pub else 'no-store'
         return response
@@ -294,8 +307,7 @@ class QuizShareApiView(BaseJsonApiView):
         if quiz is None:
             raise ApiError('Το κουίζ δεν βρέθηκε.', 404)
         response = api_json_response(serialize_quiz_detail(quiz, include_answer=False))
-        if request.GET.get('download') == '1':
-            response['Content-Disposition'] = f'attachment; filename="mnemia-quiz-{quiz.pk}.json"'
+        _apply_download_headers(request, response, quiz.pk)
         response['Cache-Control'] = 'no-store'
         return response
 
@@ -395,24 +407,24 @@ class QuizQuestionGenerateApiView(BaseJsonApiView):
     def post(self, request: HttpRequest, pk: int) -> JsonResponse:
         quiz = _get_quiz(pk)
         require_owner_or_admin(request.user, quiz.owner_id)
-        if not EuropeanaClient().api_key:
-            raise ApiError('Δεν έχει οριστεί EUROPEANA_API_KEY στο .env.', 503)
         data = parse_json_object(request)
         query = require_str(data, 'q', 200)
         count = require_int_range(data, 'count', 1, 5, default=3)
-        generated, error = generate_quiz_questions_from_europeana(query, count=count)
+        generated, error, status_code = generate_quiz_questions_with_status(query, count=count)
         if error:
-            raise ApiError(error, 502)
+            raise ApiError(error, status_code)
         created = _bulk_create_generated(quiz, generated)
         results = [serialize_question(q, include_answer=True) for q in created]
+        location = reverse('api_quiz_question_list', args=[quiz.pk])
         payload = {'message': f'Δημιουργήθηκαν {len(created)} ερωτήσεις.', 'count': len(created), 'results': results}
-        return api_json_response(payload, status=201)
+        return api_json_response(payload, status=201, headers={'Location': location})
 
 
 class QuizAssignmentListApiView(BaseJsonApiView):
     """Διαχείριση αναθέσεων κουίζ σε χρήστες."""
 
     http_method_names: list[str] = ['get', 'post', 'head', 'options']
+    required_permissions: dict[str, tuple[str, ...]] = {'post': ('explore.change_quiz',)}
 
     def get(self, request: HttpRequest, pk: int) -> JsonResponse:
         quiz = _get_quiz(pk)
@@ -428,7 +440,7 @@ class QuizAssignmentListApiView(BaseJsonApiView):
         quiz = _get_quiz(pk)
         require_owner_or_admin(request.user, quiz.owner_id)
         username = require_str(parse_json_object(request), 'username', 150)
-        target = User.objects.filter(username=username).first()
+        target = User.objects.filter(username__iexact=username).first()
         if target is None:
             raise ApiError('Δεν βρέθηκε χρήστης με αυτό το username.', 404)
         if target.pk == quiz.owner_id:
@@ -444,6 +456,7 @@ class QuizAssignmentDetailApiView(BaseJsonApiView):
     """Ανάκληση ανάθεσης κουίζ από χρήστη (DELETE)."""
 
     http_method_names: list[str] = ['delete', 'options']
+    required_permissions: dict[str, tuple[str, ...]] = {'delete': ('explore.change_quiz',)}
 
     def delete(self, request: HttpRequest, pk: int, assignment_pk: int) -> HttpResponse:
         quiz = _get_quiz(pk)
@@ -483,4 +496,5 @@ class QuizAttemptListApiView(BaseJsonApiView):
         )
         payload = serialize_attempt(attempt)
         payload['message'] = f'Η προσπάθεια υποβλήθηκε ({score}/{total}).'
-        return api_json_response(payload, status=201)
+        location = reverse('api_quiz_attempt_list', args=[quiz.pk])
+        return api_json_response(payload, status=201, headers={'Location': location})

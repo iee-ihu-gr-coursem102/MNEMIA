@@ -69,10 +69,11 @@ def _build_question(
 
 def _collect_questions(items: list[dict[str, Any]], count: int) -> list[dict[str, str]]:
     providers, countries = _extract_pools(items)
-    random.shuffle(items)
+    shuffled = list(items)
+    random.shuffle(shuffled)
     generated: list[dict[str, str]] = []
     used_titles: set[str] = set()
-    for item in items:
+    for item in shuffled:
         title = first_text(item.get('title'))
         if len(generated) >= count or not title or title in used_titles:
             continue
@@ -82,28 +83,36 @@ def _collect_questions(items: list[dict[str, Any]], count: int) -> list[dict[str
     return generated
 
 
-def _fetch_europeana_items(query: str) -> tuple[list[dict[str, Any]], str | None]:
+def _fetch_europeana_items(query: str) -> tuple[list[dict[str, Any]], str | None, int]:
     client = EuropeanaClient(timeout=15)
     if not client.api_key:
-        return [], 'Δεν έχει οριστεί το EUROPEANA_API_KEY στο αρχείο .env.'
+        return [], 'Δεν έχει οριστεί το EUROPEANA_API_KEY στο αρχείο .env.', 503
     try:
-        items: list[dict[str, Any]] = client.search_raw(
-            {'query': query, 'rows': 30, 'profile': 'standard'}
-        ).get('items', [])
+        params: dict[str, Any] = {'query': query, 'rows': 30, 'profile': 'standard'}
+        items: list[dict[str, Any]] = client.search_raw(params).get('items', [])
+    except requests.Timeout:
+        return [], 'Η Europeana καθυστέρησε να απαντήσει.', 504
     except (requests.RequestException, ValueError, TypeError):
-        return [], 'Αποτυχία επικοινωνίας με το Europeana API.'
+        return [], 'Αποτυχία επικοινωνίας με το Europeana API.', 502
     if not items:
-        return [], 'Δεν βρέθηκαν τεκμήρια στη Europeana για αυτόν τον όρο.'
-    return items, None
+        return [], 'Δεν βρέθηκαν τεκμήρια στη Europeana για αυτόν τον όρο.', 404
+    return items, None, 200
+
+
+def generate_quiz_questions_with_status(
+    query: str, count: int = 3
+) -> tuple[list[dict[str, str]], str | None, int]:
+    items, error, status_code = _fetch_europeana_items(query)
+    if error:
+        return [], error, status_code
+    generated = _collect_questions(items, count)
+    if not generated:
+        return [], 'Τα τεκμήρια που βρέθηκαν δεν είχαν επαρκή μεταδεδομένα για δημιουργία ερωτήσεων.', 422
+    return generated, None, 200
 
 
 def generate_quiz_questions_from_europeana(
     query: str, count: int = 3
 ) -> tuple[list[dict[str, str]], str | None]:
-    items, error = _fetch_europeana_items(query)
-    if error:
-        return [], error
-    generated = _collect_questions(items, count)
-    if not generated:
-        return [], 'Τα τεκμήρια που βρέθηκαν δεν είχαν επαρκή μεταδεδομένα για δημιουργία ερωτήσεων.'
-    return generated, None
+    generated, error, _ = generate_quiz_questions_with_status(query, count=count)
+    return generated, error

@@ -158,7 +158,8 @@ def _quiz_base_payload(quiz: Quiz, questions_count: int) -> dict[str, Any]:
 def serialize_quiz_summary(
     quiz: Quiz, detail_url: str, include_private: bool = False
 ) -> dict[str, Any]:
-    count = getattr(quiz, 'questions_count', quiz.questions.count())
+    raw_count = getattr(quiz, 'questions_count', None)
+    count = raw_count if isinstance(raw_count, int) else quiz.questions.count()
     payload = _quiz_base_payload(quiz, count)
     payload['url'] = detail_url
     if include_private:

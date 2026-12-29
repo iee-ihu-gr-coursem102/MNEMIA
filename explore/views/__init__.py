@@ -14,6 +14,7 @@ from .collections import (
     collection_detail,
     exhibition_list,
 )
+from .map import cultural_map, map_points
 from .quizzes import (
     quiz_add_question,
     quiz_assign_user,
@@ -51,4 +52,6 @@ __all__: list[str] = [
     'role_application_create',
     'search',
     'toggle_favorite',
+    'cultural_map',
+    'map_points',
 ]

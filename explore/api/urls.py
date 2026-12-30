@@ -27,6 +27,7 @@ from .views import (
     RoleApplicationDetailApiView,
     RoleApplicationListApiView,
     SearchApiView,
+    MapPointsApiView,
 )
 
 urlpatterns: list[URLPattern] = [
@@ -90,4 +91,5 @@ urlpatterns: list[URLPattern] = [
     ),
     path('quizzes/<int:pk>/attempts/', QuizAttemptListApiView.as_view(), name='api_quiz_attempt_list'),
     path('search/', SearchApiView.as_view(), name='api_search'),
+    path('map/points/', MapPointsApiView.as_view(), name='api_map_points'),
 ]

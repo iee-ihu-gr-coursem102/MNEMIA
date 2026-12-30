@@ -27,7 +27,7 @@ from .quiz_views import (
     QuizShareApiView,
     QuizShareRegenerateApiView,
 )
-from .search_views import SearchApiView
+from .search_views import MapPointsApiView,SearchApiView
 
 __all__: list[str] = [
     'AccountApiView',
@@ -55,4 +55,5 @@ __all__: list[str] = [
     'RoleApplicationDetailApiView',
     'RoleApplicationListApiView',
     'SearchApiView',
+     'MapPointsApiView',
 ]

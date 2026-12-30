@@ -46,4 +46,6 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path('logout/', LogoutView.as_view(next_page='home'), name='logout'),
     path('account/', views.profile, name='profile'),
     path('favorites/toggle/', views.toggle_favorite, name='toggle_favorite'),
+    path('map/', views.cultural_map, name='cultural_map'),
+    path('map/points/', views.map_points, name='map_points'),
 ]

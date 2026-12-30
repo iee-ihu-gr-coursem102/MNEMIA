@@ -1,0 +1,58 @@
+{% load static %}
+<!doctype html>
+<html lang="el">
+<head>
+  <!-- Βασικά μεταδεδομένα της σελίδας και τίτλος που εμφανίζεται στην καρτέλα του browser. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Πολιτιστικός χάρτης | MNEMIA</title>
+  <!-- Φόρτωση εικονιδίου, CSS και JavaScript για την εμφάνιση και τη λειτουργία του χάρτη. -->
+  <link rel="icon" href="{% static 'explore/mnemia-logo.png' %}">
+  <link rel="stylesheet" href="{% static 'explore/style.css' %}">
+  <link rel="stylesheet" href="{% static 'explore/accounts.css' %}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'">
+  <link rel="stylesheet" href="{% static 'explore/map.css' %}">
+  <script src="{% static 'explore/api_client.js' %}" defer></script>
+  <script src="{% static 'explore/navbar.js' %}" defer></script>
+  <script src="{% static 'explore/map.js' %}" defer></script>
+</head>
+<body>
+  <!-- Κοινή γραμμή πλοήγησης του ιστοτόπου. -->
+  {% include 'explore/partials/navbar.html' %}
+
+  <!-- Κύριο περιεχόμενο: αναζήτηση και διαδραστικός πολιτιστικός χάρτης. -->
+  <main class="map-page">
+    <div class="shell">
+      <div class="eyebrow dark">MNEMIA · ΠΟΛΙΤΙΣΤΙΚΗ ΓΕΩΓΡΑΦΙΑ</div>
+      <h1>Χάρτης πολιτιστικών σημείων</h1>
+      <p>Εξερεύνησε αντικείμενα με τεκμηριωμένη γεωγραφική θέση από τη Europeana.</p>
+
+      <!-- Η φόρμα στέλνει τον όρο αναζήτησης στο API σημείων του χάρτη. -->
+      <form class="map-search" id="map-search" data-points-url="{% url 'api_map_points' %}">
+        <label class="sr-only" for="map-q">Αναζήτηση</label>
+        <input id="map-q" name="q" value="{{ request.GET.q|default:'ancient Greece' }}" maxlength="200" placeholder="π.χ. Athens archaeology" required>
+        <button type="submit">Αναζήτηση στον χάρτη ↗</button>
+      </form>
+
+      <!-- Ενημερώσεις κατάστασης, προειδοποίηση φόρτωσης και περιοχή εμφάνισης του χάρτη. -->
+      <div id="map-status" class="map-status" role="status" aria-live="polite">Φόρτωση σημείων…</div>
+      <p id="tile-warning" hidden role="alert">Δεν ήταν δυνατή η φόρτωση του υποβάθρου χάρτη από τους διαθέσιμους παρόχους. Έλεγξε τη σύνδεση δικτύου και τους όρους πρόσβασης των παρόχων.</p>
+      <div id="cultural-map" aria-label="Διαδραστικός χάρτης πολιτιστικών σημείων"></div>
+      <p class="map-note">Οι δείκτες προέρχονται μόνο από διαθέσιμες συντεταγμένες στα μεταδεδομένα των αποτελεσμάτων της Europeana. Δεν υποδηλώνουν υποχρεωτικά τη σημερινή θέση του μουσείου. Τα αντικείμενα χωρίς συντεταγμένες δεν εμφανίζονται. Υπόβαθρο © OpenStreetMap contributors.</p>
+    </div>
+  </main>
+
+  <!-- Υποσέλιδο με στοιχεία πνευματικών δικαιωμάτων και συνδέσμους νομικής ενημέρωσης. -->
+  <footer class="privacy-footer">
+    <div class="shell privacy-footer-inner">
+      <span>© {% now 'Y' %} MNEMIA</span>
+      <nav aria-label="Νομικές πληροφορίες">
+        <a href="{% url 'privacy_policy' %}">Πολιτική Απορρήτου</a>
+        <a href="{% url 'cookie_policy' %}">Cookies</a>
+        <a href="{% url 'terms_of_use' %}">Όροι Χρήσης</a>
+        <a href="{% url 'privacy_dashboard' %}" data-auth-only hidden>Τα δεδομένα μου</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

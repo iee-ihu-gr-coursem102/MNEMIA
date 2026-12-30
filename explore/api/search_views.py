@@ -3,10 +3,11 @@ from __future__ import annotations
 from typing import Any
 
 import requests
+from django.core.cache import cache
 from django.http import HttpRequest, JsonResponse
 
-from explore.models import Favorite
-from explore.services import EuropeanaClient
+from explore.models import Collection, CollectionItem, Favorite
+from explore.services import EuropeanaClient, build_map_point_from_object
 from explore.services.europeana import build_search_filters, parse_search_item
 
 from .base import BaseJsonApiView
@@ -18,6 +19,8 @@ from .utils import (
     parse_pagination,
     project_fields,
 )
+from .validators import is_owner_or_admin
+
 
 FILTER_OPTIONS: dict[str, list[tuple[str, str]]] = {
     'country': [
@@ -42,7 +45,17 @@ SEARCH_ITEM_FIELDS: set[str] = {
     'title', 'record_id', 'description', 'image', 'url',
     'provider', 'country', 'is_favorite', 'favorite_id',
 }
-
+MAP_POINT_FIELDS: set[str] = {
+    'lat', 'lon', 'lng', 'record_id', 'title', 'description',
+    'provider', 'country', 'image', 'url',
+}
+MAP_POINT_CACHE_TTL: int = 3600
+MAP_DEFAULT_ROWS: int = 36
+MAP_MAX_OFFSET: int = 10000
+MAP_EMPTY_MSG: str = 'Πληκτρολόγησε όρο αναζήτησης.'
+MAP_INFO_MSG: str = (
+    'Εμφανίζονται μόνο αντικείμενα με πραγματικές γεωγραφικές συντεταγμένες στα μεταδεδομένα.'
+)
 
 def _parse_validated_filters(request: HttpRequest) -> dict[str, str]:
     selected: dict[str, str] = {}
@@ -82,6 +95,117 @@ def _fetch_europeana_page(
     return items, int(data.get('totalResults') or 0)
 
 
+def _parse_collection_id_param(request: HttpRequest) -> int | None:
+    raw = request.GET.get('collection_id', '').strip()
+    if not raw:
+        return None
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ApiError('Η παράμετρος "collection_id" πρέπει να είναι ακέραιος.', 400) from exc
+    if value < 1:
+        raise ApiError('Η παράμετρος "collection_id" πρέπει να είναι >= 1.', 400)
+    return value
+
+
+def _get_visible_collection(request: HttpRequest, collection_id: int) -> Collection:
+    col = Collection.objects.filter(pk=collection_id).prefetch_related('items').first()
+    if col is None:
+        raise ApiError('Η συλλογή δεν βρέθηκε.', 404)
+    if col.is_public or is_owner_or_admin(request.user, col.owner_id):
+        return col
+    if not request.user.is_authenticated:
+        raise ApiError('Απαιτείται έγκυρο Bearer token για ιδιωτική συλλογή.', 401)
+    raise ApiError('Δεν έχετε δικαίωμα προβολής αυτής της συλλογής.', 403)
+
+
+def _matches_point_filters(point: dict[str, Any], selected: dict[str, str]) -> bool:
+    country = selected.get('country', '').lower()
+    provider = selected.get('provider', '').lower()
+    if country and country not in str(point.get('country', '')).lower():
+        return False
+    if provider and provider not in str(point.get('provider', '')).lower():
+        return False
+    return True
+
+
+def _resolve_collection_item_point(
+    client: EuropeanaClient, item: CollectionItem
+) -> dict[str, Any] | None:
+    if not item.record_id.startswith('/'):
+        return None
+    cache_key = f'mnemia_map_point:{item.record_id}'
+    if (cached := cache.get(cache_key)) is not None:
+        return cached or None
+    obj = client.fetch_record_object(item.record_id)
+    if obj is None:
+        return None
+    point = build_map_point_from_object(item.record_id, obj, item.title, item.url)
+    cache.set(cache_key, point or False, MAP_POINT_CACHE_TTL)
+    return point
+
+
+def _fetch_collection_map_points(
+    col: Collection, selected: dict[str, str], rows: int, offset: int
+) -> tuple[list[dict[str, Any]], int]:
+    client = EuropeanaClient()
+    if not client.api_key:
+        raise ApiError('Δεν έχει οριστεί EUROPEANA_API_KEY στο .env.', 503)
+    items = list(col.items.order_by('id')[offset:offset + rows])
+    points: list[dict[str, Any]] = []
+    for item in items:
+        if (pt := _resolve_collection_item_point(client, item)) and _matches_point_filters(pt, selected):
+            points.append(pt)
+    return points, len(items)
+
+
+def _map_response(
+    points: list[dict[str, Any]], checked: int,
+    fields: set[str] | None, message: str, private_cache: bool,
+) -> JsonResponse:
+    projected = [project_fields(pt, fields) for pt in points]
+    payload: dict[str, Any] = {
+        'count': len(projected), 'checked': checked, 'points': projected, 'message': message,
+    }
+    response = api_json_response(payload)
+    if private_cache:
+        response['Cache-Control'] = 'no-store'
+    return response
+
+
+def _handle_collection_map(
+    request: HttpRequest, collection_id: int, selected: dict[str, str],
+    rows: int, offset: int, fields: set[str] | None,
+) -> JsonResponse:
+    col = _get_visible_collection(request, collection_id)
+    points, checked = _fetch_collection_map_points(col, selected, rows, offset)
+    is_priv = request.user.is_authenticated or not col.is_public
+    return _map_response(points, checked, fields, MAP_INFO_MSG, private_cache=is_priv)
+
+
+def _handle_search_map(
+    request: HttpRequest, selected: dict[str, str],
+    rows: int, offset: int, fields: set[str] | None,
+) -> JsonResponse:
+    if 'q' in request.GET and not request.GET.get('q', '').strip():
+        return _map_response([], 0, fields, MAP_EMPTY_MSG, request.user.is_authenticated)
+    query = request.GET.get('q', 'ancient Greece').strip()[:200]
+    points, checked, error, status = EuropeanaClient().fetch_map_points_with_status(
+        query, rows=rows, offset=offset, filters=selected
+    )
+    if error:
+        raise ApiError(error, status)
+    return _map_response(points, checked, fields, MAP_INFO_MSG, request.user.is_authenticated)
+
+
+def _parse_map_window(request: HttpRequest) -> tuple[int, int]:
+    limit, offset = parse_pagination(request)
+    if offset > MAP_MAX_OFFSET:
+        raise ApiError(f'Η παράμετρος offset υπερβαίνει το επιτρεπτό όριο ({MAP_MAX_OFFSET}).', 400)
+    rows = limit if 'limit' in request.GET else MAP_DEFAULT_ROWS
+    return rows, offset
+
+
 class SearchApiView(BaseJsonApiView):
     """Αναζήτηση τεκμηρίων Europeana μέσω backend με φίλτρα και limit/offset."""
 
@@ -117,3 +241,22 @@ class SearchApiView(BaseJsonApiView):
         response = api_json_response(payload)
         response['Cache-Control'] = 'no-store' if request.user.is_authenticated else 'public, max-age=60'
         return response
+
+
+
+class MapPointsApiView(BaseJsonApiView):
+    """Επιστρέφει τεκμήρια ή στοιχεία συλλογής με έγκυρες γεωγραφικές συντεταγμένες."""
+
+    http_method_names: list[str] = ['get', 'head', 'options']
+    public_methods: tuple[str, ...] = ('GET', 'HEAD', 'OPTIONS')
+    optional_auth_methods: tuple[str, ...] = ('GET',)
+    cache_control: str = 'public, max-age=300'
+
+    def get(self, request: HttpRequest) -> JsonResponse:
+        selected = _parse_validated_filters(request)
+        fields = parse_fields_param(request, MAP_POINT_FIELDS)
+        rows, offset = _parse_map_window(request)
+        col_id = _parse_collection_id_param(request)
+        if col_id is not None:
+            return _handle_collection_map(request, col_id, selected, rows, offset, fields)
+        return _handle_search_map(request, selected, rows, offset, fields)

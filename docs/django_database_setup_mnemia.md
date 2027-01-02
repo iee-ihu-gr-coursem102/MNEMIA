@@ -1,69 +1,119 @@
-# Οδηγός Βάσης Δεδομένων, Migrations & Django Admin — MNEMIA
+# Ρύθμιση & Σχήμα Βάσης Δεδομένων — MNEMIA (`dev`)
 
-Το παρόν έγγραφο παρέχει τις απαραίτητες οδηγίες για την αρχικοποίηση της τοπικής βάσης δεδομένων (SQLite), τη διαχείριση των migrations, την πρόσβαση στο διαχειριστικό περιβάλλον (Django Admin) και την επισκόπηση του σχεσιακού σχήματος της εφαρμογής **MNEMIA**.
+> **Τεχνολογική στοίβα:** Python 3.10+, Django `>=5.2,<7`, `dj-database-url>=2.1.0`, `psycopg[binary]>=3.1.0`, Aiven PostgreSQL (με αυτόματη μετάπτωση σε SQLite `db.sqlite3`).
 
 ---
 
-## 1. Αρχικοποίηση Βάσης Δεδομένων (Για όλα τα μέλη της ομάδας)
+## 1. Αρχιτεκτονική Σύνδεσης Βάσης Δεδομένων (`config/settings.py`)
 
-Μετά τη λήψη του κώδικα (`git pull origin dev`) και την ενεργοποίηση του εικονικού περιβάλλοντος (`venv`), εκτελέστε από τη ρίζα του έργου τις παρακάτω εντολές για να δημιουργηθεί τοπικά η βάση δεδομένων `db.sqlite3` με όλους τους πίνακες:
+Η εφαρμογή υποστηρίζει διπλό περιβάλλον βάσης δεδομένων μέσω του πακέτου `dj-database-url` και μεταβλητών περιβάλλοντος στο αρχείο `.env` (βλ. `.env.example`):
 
-```bash
-python manage.py check
-python manage.py migrate
+1. **Παραγωγή / Κοινόχρηστη Ανάπτυξη (PostgreSQL — Aiven):**
+   * Ενεργοποιείται όταν έχει οριστεί η μεταβλητή `DATABASE_URL` και το `FORCE_SQLITE` δεν είναι `true`.
+   * Χρησιμοποιεί τον οδηγό `psycopg[binary]>=3.1.0`.
+2. **Τοπική Ανάπτυξη / Fallback (SQLite):**
+   * Ενεργοποιείται αυτόματα όταν απουσιάζει το `DATABASE_URL` ή ρητά όταν `FORCE_SQLITE=true`.
+   * Αποθηκεύει τα δεδομένα στο αρχείο `db.sqlite3` στη ρίζα του αποθετηρίου (δεν ανεβαίνει ποτέ στο Git ή στο Google Drive).
+
+### Βασικές Ρυθμίσεις Εφαρμογής (`config/settings.py`)
+
+| Μεταβλητή / Ρύθμιση | Τιμή / Συμπεριφορά |
+| :--- | :--- |
+| `LANGUAGE_CODE` | `'el'` |
+| `TIME_ZONE` | `'Europe/Athens'` |
+| `PRIVATE_DOCUMENT_ROOT` | `BASE_DIR / 'private_role_documents'` |
+| `MNEMIA_API_TOKEN_TTL_SECONDS` | `3600` (1 ώρα) |
+| `MNEMIA_API_DEFAULT_LIMIT` | `20` |
+| `MNEMIA_API_MAX_LIMIT` | `100` |
+
+### Ενδεικτικό `.env`
+
+```env
+SECRET_KEY=replace-with-a-secure-random-key
+DEBUG=true
+ALLOWED_HOSTS=127.0.0.1,localhost
+
+# Για τοπική ανάπτυξη με SQLite:
+FORCE_SQLITE=true
+
+# Ή για σύνδεση σε PostgreSQL (Aiven):
+# FORCE_SQLITE=false
+# DATABASE_URL=postgres://<user>:<password>@<host>:<port>/<dbname>?sslmode=require
+
+EUROPEANA_API_KEY=replace-with-your-europeana-key
+MNEMIA_API_TOKEN_TTL_SECONDS=3600
 ```
 
-* **`check`**: Επαληθεύει ότι δεν υπάρχουν σφάλματα ρυθμίσεων ή μοντέλων (`System check identified no issues`).
-* **`migrate`**: Εφαρμόζει όλα τα αρχεία μετανάστευσης (τόσο τα ενσωματωμένα του Django όσο και το `explore/migrations/0001_initial.py`), δημιουργώντας το πλήρες σχήμα στη SQLite.
+> **Κανόνας Ασφαλείας:** Μην κάνετε ποτέ commit το αρχείο `.env`, πραγματικά διαπιστευτήρια, `db.sqlite3` ή έγγραφα από τον φάκελο `private_role_documents/`.
 
 ---
 
-## 2. Πρόσβαση στο Django Admin (`/admin`)
+## 2. Ενεργά Μοντέλα Βάσης Δεδομένων (`explore/models.py`)
 
-Για να αποκτήσετε πρόσβαση στο διαχειριστικό περιβάλλον και να ελέγξετε/εισαγάγετε δοκιμαστικά δεδομένα:
+Στον τρέχοντα κλάδο `dev` υφίστανται **εννέα (9) ενεργά μοντέλα** στην εφαρμογή `explore` (πέραν των ενσωματωμένων `auth.User` και `auth.Group` του Django):
 
-1. **Δημιουργία διαχειριστή (Superuser):**
-   ```bash
-   python manage.py createsuperuser
-   ```
-   *(Ορίστε username, email και κωδικό πρόσβασης.)*
+| # | Μοντέλο | Ρόλος / Περιγραφή | Σημειώσεις |
+| :---: | :--- | :--- | :--- |
+| 1 | `Favorite` | Αποθηκευμένα αγαπημένα πολιτιστικά τεκμήρια ανά χρήστη. | Συσχέτιση με `User` και Europeana `record_id`. |
+| 2 | `Collection` | Θεματικές συλλογές χρηστών (`is_public` για δημόσια/ιδιωτική προβολή). | Ιδιοκτησιακός έλεγχος (`owner` ή `admin`). |
+| 3 | `CollectionItem` | Τεκμήρια που ανήκουν σε μία `Collection`. | Υποπόρος `/api/v1/collections/<id>/items/`. |
+| 4 | `Quiz` | Κουίζ πολιτιστικής κληρονομιάς. | Διαχείριση από `Educator` / `Curator` / `Admin`. |
+| 5 | `QuizQuestion` | Ερωτήσεις που συνθέτουν ένα `Quiz`. | Υποπόρος `/api/v1/quizzes/<id>/questions/`. |
+| 6 | `QuizAssignment` | Αναθέσεις `Quiz` σε χρήστες / ομάδες. | Υποπόρος `/api/v1/quizzes/<id>/assignments/`. |
+| 7 | `QuizAttempt` | Προσπάθειες επίλυσης και βαθμολογίες χρηστών. | Υποπόρος `/api/v1/quizzes/<id>/attempts/`. |
+| 8 | `RoleApplication` | Αιτήματα αναβάθμισης ρόλου (π.χ. `Educator`, `Curator`) με αποδεικτικό έγγραφο. | Τα ιδιωτικά έγγραφα αποθηκεύονται εκτός Git στο `PRIVATE_DOCUMENT_ROOT`. |
+| 9 | `AuthToken` | Κρυπτογραφημένα tokens αυθεντικοποίησης για το stateless REST API (`/api/v1/`). | Αποθηκεύει SHA-256 `token_hash` (64 χαρακτήρων) και `expires_at` (`TTL = 3600s`). |
 
-2. **Εκκίνηση τοπικού εξυπηρετητή:**
-   ```bash
-   python manage.py runserver
-   ```
+### Μελλοντικά / Μη Συγχωνευμένα Μοντέλα
 
-3. **Σύνδεση:** Ανοίξτε στον browser τη διεύθυνση `http://127.0.0.1:8000/admin/` και συνδεθείτε με τα στοιχεία του superuser.
-
-### Παραμετροποίηση Admin (`explore/admin.py`)
-Όλα τα μοντέλα είναι καταχωρημένα με υποστήριξη αναζήτησης (`search_fields`), φίλτρων (`list_filter`) και στηλών εποπτείας (`list_display`). Επιπλέον, έχουν οριστεί `TabularInline` για:
-* **`CollectionAdmin`**: Άμεση προσθήκη/επεξεργασία `CollectionItem` εντός κάθε συλλογής.
-* **`QuizAdmin`**: Άμεση προσθήκη/επεξεργασία `QuizQuestion` εντός κάθε κουίζ.
+* **`PrivacyRequest`** (Αιτήματα GDPR / ιδιωτικότητας, μαζί με το `explore/services/privacy.py` και το `0004_privacyrequest.py`)
 
 ---
 
-## 3. Επισκόπηση Σχήματος Δεδομένων (`explore/models.py`)
+## 3. Κατάσταση Μεταναστεύσεων (`explore/migrations/`)
 
-Το βασικό σχήμα αποτελείται από εννέα (9) σχεσιακά μοντέλα με αυστηρή ακεραιότητα αναφοράς (`on_delete=models.CASCADE`) και ρητά `related_name`:
+Υπάρχουν  migration. Πριν δημιουργήσετε νέο migration σε δικό σας branch, εκτελείτε πάντα:
 
-| Μοντέλο | Περιγραφή | Βασικές Συσχετίσεις (`ForeignKey` / `related_name`) | Περιορισμοί / Δικαιώματα (`Meta`) |
-| :--- | :--- | :--- | :--- |
-| **`Favorite`** | Αγαπημένα τεκμήρια Europeana ανά χρήστη. | `user` → `User` (`favorites`) | `UniqueConstraint(user, record_id)` |
-| **`Collection`** | Προσωπικές συλλογές και δημόσιες εκθέσεις. | `owner` → `User` (`collections`) | Permission: `publish_exhibition` |
-| **`CollectionItem`** | Τεκμήρια ενταγμένα σε μία συλλογή. | `collection` → `Collection` (`items`) | `UniqueConstraint(collection, record_id)` |
-| **`Quiz`** | Εκπαιδευτικά κουίζ πολιτιστικής κληρονομιάς. | `owner` → `User` (`mnemia_quizzes`) | Permission: `create_educational_quiz` |
-| **`QuizQuestion`** | Ερωτήσεις πολλαπλής επιλογής (`a`, `b`, `c`) ενός κουίζ. | `quiz` → `Quiz` (`questions`) | Επιλογές απάντησης `ANSWER_CHOICES` |
-| **`QuizAssignment`** | Ανάθεση συγκεκριμένου κουίζ σε χρήστη. | `quiz` → `Quiz` (`assignments`)<br>`user` → `User` (`quiz_assignments`) | `UniqueConstraint(quiz, user)` |
-| **`QuizAttempt`** | Καταγραφή υποβολής και βαθμολογίας χρήστη σε κουίζ. | `quiz` → `Quiz` (`attempts`)<br>`user` → `User` (`quiz_attempts`) | Ταξινόμηση `-submitted_at` |
-| **`RoleApplication`** | Αιτήσεις αναβάθμισης ρόλου (`Curator`, `Educator`). | `user` → `User` (`role_applications`) | Καταστάσεις: `pending`, `approved`, `rejected` |
-| **`PrivacyRequest`** | Αιτήματα GDPR (`access`, `rectification`, `erasure`). | `user` → `User` (`privacy_requests`) | Καταστάσεις: `open`, `completed` |
+```bash
+python manage.py showmigrations explore
+```
 
 ---
 
-## 4. Κανόνες Συνεργασίας & Διαχείρισης Migrations
+## 4. Εντολές Εγκατάστασης & Επαλήθευσης
 
-Για την αποφυγή συγκρούσεων (migration conflicts) κατά την παράλληλη ανάπτυξη της ομάδας:
+### 4.1 Τοπική εγκατάσταση με SQLite
 
-1. **Μην ανεβάζετε ποτέ το `db.sqlite3`:** Η τοπική βάση δεδομένων εξαιρείται αυτόματα μέσω του `.gitignore`. Κάθε μέλος διατηρεί τη δική του τοπική βάση.
-2. **Ανεβάζετε πάντα τα αρχεία migrations:** Όταν τροποποιείται το `explore/models.py`, εκτελείται `python manage.py makemigrations explore` και το παραγόμενο αρχείο (`.py`) εντάσσεται στο commit.
-3. **Κεντρικός συντονισμός αλλαγών σχήματος:** Εάν κάποιο μέλος χρειαστεί νέο πεδίο ή πίνακα, η αλλαγή συμφωνείται με τον υπεύθυνο βάσης και ενσωματώνεται στον κλάδο `dev` μέσω μικρού, στοχευμένου Pull Request, ώστε όλη η ομάδα να συγχρονίζεται άμεσα με `git pull origin dev` και `python manage.py migrate`.
+```bash
+python -m venv .venv
+# Windows (PowerShell):
+.venv\Scripts\Activate.ps1
+# Linux / macOS:
+# source .venv/bin/activate
+
+pip install -r requirements.txt
+python manage.py check
+python manage.py migrate
+python manage.py test
+```
+
+### 4.2 Δημιουργία διαχειριστή (προαιρετικά για τοπικές δοκιμές)
+
+```bash
+python manage.py createsuperuser
+```
+
+### 4.3 Εκκίνηση τοπικού διακομιστή
+
+```bash
+python manage.py runserver
+```
+
+---
+
+## 5. Κανόνες Πρόσβασης & Ασφάλειας Δεδομένων
+
+* Όλα τα ερωτήματα προς τη βάση δεδομένων υλοποιούνται αποκλειστικά μέσω **Django ORM** (παραμετροποιημένα ερωτήματα, αποτροπή SQL Injection).
+* Κάθε είσοδος χρήστη επικυρώνεται στον διακομιστή μέσω `explore/api/validators.py` πριν από οποιαδήποτε εγγραφή στη βάση.
+* Τα Bearer tokens του `/api/v1/` δεν αποθηκεύονται ποτέ σε απλό κείμενο — αποθηκεύεται μόνο το SHA-256 hash τους στον πίνακα `AuthToken`.
+* Η επιβολή δικαιωμάτων (RBAC: `Guest`, `Member`, `Educator`, `Curator`, `Admin`) γίνεται αυστηρά στον διακομιστή, ποτέ μόνο στο frontend.
